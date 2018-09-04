@@ -1,0 +1,254 @@
+load "functions_for_newmethod.mag";
+
+/////How to use the code
+///0/ orb := .... ; Contains Omega_6 with codeomegai.mag
+///1/ T,Auts,GG := ShortProduct(GF(2),4);
+///2/ FP,SoT,S,T := SolveShortProdModCaseSelect(T,Auts,GG,8,orb);
+///3/ res := Step2(FP,SoT,GG,T,8,S);
+
+function ShortProduct(K, n)
+  Va := VectorSpace(K, n);
+  Vb := VectorSpace(K, n);
+  V := TensorProduct(Va,Vb);
+  GG := { Normalize(TensorProduct(a, b))
+        : a in Va, b in Vb | a ne 0 and b ne 0 };
+
+  TT := [ &+[ TensorProduct(CharacteristicVector(Va, {i+1}),
+                            CharacteristicVector(Vb, {j+1}))
+            : i in [0..n-1] | j ge 0 and j lt n where j := k-i ]
+        : k in [0..n-1] ];
+  T  := sub<TensorProduct(Va, Vb) | TT>;
+  A := TensorProduct(GL(n,K),GL(n,K));
+  B := Basis(T);
+  Autss := Stabilizer(A,T);
+  return T, Autss, GG;
+end function;
+
+
+function getpsi(stabelt,elt,Auts,n)
+	comp := vectomatrix(stabelt,n,GF(2));
+	N := vectomatrix(elt,n,GF(2));
+	tmp := ScalarMatrix(GF(2),n,1);
+	tab := [];
+	ind := 0;
+	while ind lt n and tmp ne ZeroMatrix(GF(2),n,n)  do
+		tmp := tmp*Transpose(N);
+		tab cat:=[tmp];
+		ind+:=1;
+	end while;
+	if ind ne n or tmp ne ZeroMatrix(GF(2),n,n) then
+		return false,Auts!1;
+	end if;
+	V := VectorSpace(GF(2),n);
+	K := sub<V|Basis(Kernel(tab[1]))>;
+	Bas := Basis(K);
+	assert #Bas ge 1;
+	B := [];
+	B cat:=[Bas[1]];
+
+	for i in [2..n] do
+		W := sub<V|Kernel(tab[i])>;
+		Bas := ExtendBasis(K,W);
+		u := Random({x+Bas[i] : x in K | (x+Bas[i])*Transpose(N) in B});
+		assert not(u in K);
+		B cat:=[u];
+		K := W;
+	end for;
+	M := Transpose((Matrix(B)));
+	//print (M^(-1))*N*M;
+	assert (M^(-1))*N*M eq comp;
+	inv := Auts!TensorProduct(Transpose(M^(-1)),M);
+	return true,inv;
+end function;
+
+function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,SoverT,stabelt1,stabelt2,t)
+	print "here";
+	Auts := TensorProduct(GL(n,GF(2)),GL(n,GF(2)));
+	Va := VectorSpace(GF(2),n);
+	Vb := VectorSpace(GF(2),n);
+	V := TensorProduct(Va,Vb);
+	GG := { Normalize(TensorProduct(a, b))
+        : a in Va, b in Vb | a ne 0 and b ne 0 };
+	TV := TensorProduct(Va, Vb);
+	W := T;
+	print Dimension(T);
+	sols := {};
+	IR := Integers();
+	i := 1;
+	print "here";
+	ntests := 0;
+	MatSpace := KMatrixSpace(GF(2),n,n);
+	aMat := vectomatrix(stabelt1,n,GF(2));
+	bMat := vectomatrix(stabelt2,n,GF(2));
+	FINPASS := AssociativeArray();
+	FINPASS2 := AssociativeArray();
+	ptests :=0;
+	print "orbs";
+	print #Orbs;
+	for k in [1..#Orbs] do
+		o := Orbs[k];
+		Stab := Stabs[k];
+		tmpsols := {};
+		print "num";
+		print k;
+
+		no := [vectomatrix(x,n,GF(2)) : x in o];
+		print no;
+		SMat := {vectomatrix(x,n,GF(2)) : x in o};
+		subMat := sub<MatSpace|SMat>;
+		for j in [1..n] do
+			print #[x : x in subMat | Rank(x) eq j];
+		end for;
+		O := sub<TV|o>;
+		if #{x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n} eq 0 then
+			print "there";
+			continue;
+		end if;
+		Elt1 := {x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n};
+		list := {};
+		tmplist2 := {};
+		eltmet1 := {};
+		eltmet2 := {};
+		xt := Cputime();
+		tmpNElt1 := {};
+		tmpNElt2 := {};
+		elRank5 := [];
+		elRank4 := [];
+		tmp1 := [];
+
+		tmpNElt1 := {x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n};
+		if #tmpNElt1 eq 0 then
+			continue;
+		end if;
+		elRank5 :=Setseq(SplitIntoOrbitsFast(Stab,tmpNElt1));
+		print #elRank5;
+
+		for j in [1..#elRank5] do
+			elt := Random(elRank5[j]);
+			print Cputime(xt);
+			NM,nphi := EchelonForm(vectomatrix(elt,n,GF(2)));
+			NN,npsi := EchelonForm(Transpose(NM));
+			Inv := (TensorProduct(Transpose(nphi),Transpose(npsi)));
+			assert stabelt1*(Inv^(-1)) eq elt;
+			phi := Inv;
+			tmpStab2 := MatrixGroup<n*n,GF(2)|{phi^(-1)*g*phi : g in Generators(Stab)}>;
+			Stab2 := Stabilizer(tmpStab2,stabelt1);
+			assert (O*phi)^Stab2 eq {O*phi};
+			tmp2 := [];
+			print "compute new list";
+			tmpNElt2 := {x*phi : x in tmpNElt1 | vectomatrix(x*phi-stabelt1,n,GF(2))^n eq ZeroMatrix(GF(2),n,n) and vectomatrix(x*phi-stabelt1,n,GF(2))^(n-1) ne ZeroMatrix(GF(2),n,n)};
+			tmpOO := Setseq(SplitIntoOrbitsFast(Stab2,tmpNElt2));
+			tmplist := {};
+			print #tmpOO;
+	
+			print Cputime(xt);
+			for v in tmpOO do
+				elt2 := Random(v);
+				b,psi := getpsi(stabelt2,elt2-stabelt1,Auts,n);
+				if b then
+					lambda := phi*psi;
+					tmplist := Include(tmplist,lambda);
+					assert stabelt1 eq elt*lambda;
+					assert stabelt2+stabelt1 eq elt2*psi;
+				end if;
+				ntests +:=1;
+			end for;
+			print Cputime(xt);
+			list join:=tmplist;
+		end for;
+
+		print Cputime(xt);
+		ptests +:= #list*#SoverT;
+		if #list ne 0 then
+			FINPASS[O] := list;
+		end if;
+		print "here";
+		print #list;
+	end for;
+	res :={};
+	t1 := Cputime(t);
+	print "resolution phase";
+	print ntests;
+	print ptests;
+	print "number of key";
+	print #Keys(FINPASS);
+	print #SoverT;
+	dims := {};
+	somme :=0;
+	for O in Keys(FINPASS) do
+		l := FINPASS[O];
+		somme +:=#l;
+	end for;
+	print somme;
+	print t1;
+	return FINPASS,SoverT,S,T;
+end function;
+function Step2(FINPASS,SoverT,GG,T,r,S)
+	dims := {};
+	res :={};
+	somme :=0;
+	for O in Keys(FINPASS) do
+		l := FINPASS[O];
+		somme +:=#l;
+	end for;
+	print somme;
+	t2 := Cputime();
+	for O in Keys(FINPASS) do
+		l := FINPASS[O];
+		print #l;
+		print "start";
+		for mat in l do
+			for m in SoverT do
+				W := T + O*(mat*m^(-1));
+				tmpsub := sub<W|{g: g in GG | g in W}>;
+				if Include(dims,Dimension(tmpsub)) ne dims then
+					dims := Include(dims,Dimension(tmpsub));
+					print Dimension(tmpsub);
+				end if;
+				if Dimension(tmpsub) eq r then
+					res := Include(res,W);
+				end if;
+			end for;
+		end for;
+	end for;
+	t2 := Cputime(t2);
+	t3 := Cputime();
+	print #res;
+	res := &join(res^S);
+	print #res;
+	print #SoverT;
+	print t2,Cputime(t3);
+	return res;
+end function;
+function SolveShortProdModCaseSelect(T,Auts,GG,r,orb)
+	t := Cputime();
+	n := Dimension(T);
+	function condshort(W,a,b)
+		for w in W do
+			M := Matrix(GF(2),a,b,ElementToSequence(w));
+			if Rank(M) eq n then
+				return true;
+			end if;
+		end for;
+		return false;
+	end function;
+	tabs := computetabsstab(GF(2),r+2-n,2,r+1-n);
+	Orbs,Stabs := ListOfOrbsWithStabs(orb,r+2,n,n,n,GF(2),tabs,condshort);
+	print "hey";
+	A := TensorProduct(GL(n,GF(2)),GL(n,GF(2)));
+	B := Basis(T);
+	Y:=A!TensorProduct(GL(n,GF(2))!1,GL(n,GF(2))!vectomatrix(B[n],n,GF(2)));
+	TT := T^Y;
+	B := Basis(TT);
+	elt1 := B[1];
+	elt2 := B[2];
+	print vectomatrix(elt2,n,GF(2));
+	print vectomatrix(elt1,n,GF(2));
+	SS := MatrixGroup<n*n,GF(2)|{Y^(-1)*g*Y : g in Generators(Auts)}>;
+
+	assert TT^SS eq {TT};
+	Gens := Generators(GL(n,GF(2)));
+	DoverT := {A!1};
+	return ExpandWithOrbitsShortProductSelectStep1(TT,SS,n,r,Orbs,Stabs,DoverT,elt1,elt2,t);
+end function;
+
