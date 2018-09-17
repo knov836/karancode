@@ -21,7 +21,7 @@ function ShortProduct(K, n)
   A := TensorProduct(GL(n,K),GL(n,K));
   B := Basis(T);
   StabOfT := Stabilizer(A,T);
-  Y:=A!TensorProduct(GL(n,K)!1,GL(n,K)!vectomatrix(B[n],n,K));
+  Y:=A!TensorProduct(GL(n,K)!1,GL(n,K)!VecToMatrix(B[n],n,K));
   TY := T^Y;
   //We change the basis of the classical short product
   //The identity matrix I is in TY
@@ -31,8 +31,8 @@ end function;
 
 
 function getpsi(stabelt,elt,Auts,n)
-	comp := vectomatrix(stabelt,n,GF(2));
-	N := vectomatrix(elt,n,GF(2));
+	comp := VecToMatrix(stabelt,n,GF(2));
+	N := VecToMatrix(elt,n,GF(2));
 	tmp := ScalarMatrix(GF(2),n,1);
 	tab := [];
 	ind := 0;
@@ -79,8 +79,8 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
 	IR := Integers();
 	i := 1;
 	MatSpace := KMatrixSpace(GF(2),n,n);
-	aMat := vectomatrix(stabelt1,n,GF(2));
-	bMat := vectomatrix(stabelt2,n,GF(2));
+	aMat := VecToMatrix(stabelt1,n,GF(2));
+	bMat := VecToMatrix(stabelt2,n,GF(2));
 	FINPASS := AssociativeArray();
 	FINPASS2 := AssociativeArray();
 	for k in [1..#Orbs] do
@@ -88,16 +88,16 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
 		Stab := Stabs[k];
 		tmpsols := {};
 		O := sub<TV|o>;
-		if #{x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n} eq 0 then
+		if #{x : x in O | Rank(VecToMatrix(x,n,GF(2))) eq n} eq 0 then
 			continue;
 		end if;
-		Elt1 := {x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n};
+		Elt1 := {x : x in O | Rank(VecToMatrix(x,n,GF(2))) eq n};
 		list := {};
 		tmpNElt1 := {};
 		tmpNElt2 := {};
 		elRank5 := [];
 
-		tmpNElt1 := {x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n};
+		tmpNElt1 := {x : x in O | Rank(VecToMatrix(x,n,GF(2))) eq n};
 		if #tmpNElt1 eq 0 then
 			continue;
 		end if;
@@ -105,7 +105,7 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
 
 		for j in [1..#elRank5] do
 			elt := Random(elRank5[j]);
-			NM,nphi := EchelonForm(vectomatrix(elt,n,GF(2)));
+			NM,nphi := EchelonForm(VecToMatrix(elt,n,GF(2)));
 			NN,npsi := EchelonForm(Transpose(NM));
 			Inv := (TensorProduct(Transpose(nphi),Transpose(npsi)));
 			assert stabelt1*(Inv^(-1)) eq elt;
@@ -114,7 +114,7 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
 			Stab2 := Stabilizer(tmpStab2,stabelt1);
 			assert (O*phi)^Stab2 eq {O*phi};
 			tmp2 := [];
-			tmpNElt2 := {x*phi : x in tmpNElt1 | vectomatrix(x*phi-stabelt1,n,GF(2))^n eq ZeroMatrix(GF(2),n,n) and vectomatrix(x*phi-stabelt1,n,GF(2))^(n-1) ne ZeroMatrix(GF(2),n,n)};
+			tmpNElt2 := {x*phi : x in tmpNElt1 | VecToMatrix(x*phi-stabelt1,n,GF(2))^n eq ZeroMatrix(GF(2),n,n) and VecToMatrix(x*phi-stabelt1,n,GF(2))^(n-1) ne ZeroMatrix(GF(2),n,n)};
 			tmpOO := Setseq(SplitIntoOrbitsFast(Stab2,tmpNElt2));
 			tmplist := {};
 	

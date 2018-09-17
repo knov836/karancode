@@ -23,8 +23,9 @@ function SplitIntoOrbitsFast(Auts,HH)
 	end while;
 	return OO;
 end function;
-function vectomatrix(v,dim,K)
-	return Matrix(K,dim,dim,ElementToSequence(v));
+function VecToMatrix(v,d,K)
+//Input a vector v and a dimension d, returns a dxd matrix obtained with v
+	return Matrix(K,d,d,ElementToSequence(v));
 end function;
 function mattolist(M,d1,d2)
 	res := &cat[[M[i][j] : j in [1..d2]] : i in [1..d1]];
