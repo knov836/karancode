@@ -75,7 +75,6 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
         : a in Va, b in Vb | a ne 0 and b ne 0 };
 	TV := TensorProduct(Va, Vb);
 	W := T;
-	print Dimension(T);
 	sols := {};
 	IR := Integers();
 	i := 1;
@@ -86,8 +85,6 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
 	FINPASS := AssociativeArray();
 	FINPASS2 := AssociativeArray();
 	ptests :=0;
-	print "orbs";
-	print #Orbs;
 	for k in [1..#Orbs] do
 		o := Orbs[k];
 		Stab := Stabs[k];
@@ -157,7 +154,6 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
 		l := FINPASS[O];
 		somme +:=#l;
 	end for;
-	print somme;
 	return FINPASS;
 end function;
 function Step2(FINPASS,T,Auts,GG,r)
@@ -169,7 +165,6 @@ function Step2(FINPASS,T,Auts,GG,r)
 		l := FINPASS[O];
 		somme +:=#l;
 	end for;
-	print somme;
 	t2 := Cputime();
 	for O in Keys(FINPASS) do
 		l := FINPASS[O];
@@ -178,18 +173,16 @@ function Step2(FINPASS,T,Auts,GG,r)
 			tmpsub := sub<W|{g: g in GG | g in W}>;
 			if Include(dims,Dimension(tmpsub)) ne dims then
 				dims := Include(dims,Dimension(tmpsub));
-				print Dimension(tmpsub);
 			end if;
 			if Dimension(tmpsub) eq r then
 				res := Include(res,W);
 			end if;
 		end for;
 	end for;
-	print #res;
 	res := &join(res^Auts);
-	print #res;
 	return res;
 end function;
+
 function SolveShortProdModCaseSelect(T,Auts,GG,r,orb)
 	t := Cputime();
 	n := Dimension(T);
