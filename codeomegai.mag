@@ -167,10 +167,6 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 	St :={PermutationMatrix(K,s) : s in Generators(SG)};
 	print "sg";
 	Sta := {TensorProduct(a,a) : a in St} ;
-	//print "sg";
-	//EltA := Random(Sta);
-	//EltB:= WW*EltA;
-	//print #[b : b in Basis(EltB) | b in WW];
 	RRemove := #{w : w in WW |Rank(Matrix(K,d1,d2,ElementToSequence(w))) ge b};
 	if RRemove ne 0 then
 		AA := TensorProduct(GL(d1,GF(2)),GL(d2,GF(2)));
@@ -1011,9 +1007,7 @@ function computetabs(d,b,B,SB,K)
 	for ss in [0..SB] do
 		SG := SM;
 		PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)}>;
-		//print "ss",ss;
 		if ss gt 0 then
-			//The first ss lines are generating degenerate subspace
 			SG := Stabilizer(SM,{1..ss});
 			MatAc := GL(ss,K);
 			GensMatAc := Setseq(Generators(MatAc));
@@ -1035,7 +1029,6 @@ function computetabs(d,b,B,SB,K)
 				print k,ss;
 				tmpseq := IntToSeq(k,Ceiling(Log(2,dim*dim)));
 				seq := [tmpseq[j] : j in [1..l*(dim-l)]];
-				//print seq;
 				assert SeqToInt(seq,IR) eq k;
 				t1 := es[l-1] cat seq;
 				N1 := Transpose(Matrix(K,dim,l,t1));
@@ -1051,9 +1044,6 @@ function computetabs(d,b,B,SB,K)
 					end if;
 					u1 := [IR!(E1[j])*2^(j-l*l-1) : j in [l*l+1..#E1]];
 					U := &+u1;
-					//print L1,N1;
-					//print q;
-					//print U,k;
 					assert U ge k;
 					if U eq 0 then
 						break;
