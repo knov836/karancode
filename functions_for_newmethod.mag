@@ -2,16 +2,6 @@ function ReduceVectors(W, HH)
   return Exclude({ Normalize(ReduceVector(W, h)) : h in HH }, W!0);
 end function;
 
-function SplitIntoOrbitsAndReduce(Auts,W, HH)
-	OO := {};
-	while HH ne {} do
-		x := Random(HH);
-		O  := ReduceVectors(W,Orbit(Auts, x));
-		HH := HH diff O;
-		Include(~OO, O);
-	end while;
-	return OO;
-end function;
 function SplitIntoOrbits(Auts,HH)
 	OO := {};
 	while HH ne {} do
@@ -20,19 +10,6 @@ function SplitIntoOrbits(Auts,HH)
 		O := {o : o in O | o in HH};
 		HH := HH diff O;
 		Include(~OO, O);
-	end while;
-	return OO;
-end function;
-function SplitIntoRepresentatives(Auts,HH)
-	OO := {};
-	while HH ne {} do
-		x := Random(HH);
-		O  := Orbit(Auts, x);
-		O := {o : o in O | o in HH};
-		HH := HH diff O;
-		print OO;
-		print Random(O);
-		Include(~OO, Random(O));
 	end while;
 	return OO;
 end function;
@@ -171,7 +148,7 @@ function determineCut(Gens,d1,d2,K)
 
 	if side eq 2 then
 		if #aset2 eq 3 and Dimension(sub<V|HHcut1>) eq 2*Dimension(sub<V|{Gens[i] : i in eset2}>) then
-			type := 3;
+			type := 2;
 		elif #aset2 eq 1 then
 			type :=1;
 		else
@@ -181,7 +158,7 @@ function determineCut(Gens,d1,d2,K)
 		end if;
 	else
 		if #aset1 eq 3 and Dimension(sub<V|HHcut1>) eq 2*Dimension(sub<V|{Gens[i] : i in eset1}>) then
-			type := 3;
+			type := 2;
 		elif #aset1 eq 1 then
 			type :=1;
 		else
@@ -193,8 +170,7 @@ function determineCut(Gens,d1,d2,K)
 	// type :
 	// 0 - We enumerate all basis
 	// 1 - We enumerate all basis + 1 degenerate space
-	// 2 - We enumerate all basis + 2 degenerate spaces
-	// 3 - We enumerate all basis + 2 aligned degenerate spaces
+	// 2 - We enumerate all basis + 2 unaligned degenerate spaces
 	return HHcut1,HHcut2,side,trueset,eset1,eset2,aset1,aset2,set1,set2,type;
 end function;
 
@@ -460,8 +436,8 @@ function passageMatrixStab2(d1,d2,d,K,basis1,basis2,newN1,newN2,Gens,W1,side,ase
 			break;
 		end if;
 	end for;
-	PASS1 := Matrix(K,d1,d1,&cat[ElementToSequence(newN1[i]) : i in basis1] cat &cat[ElementToSequence(x) : x in Xs]);//ScalarMatrix(K,d1,1);
-	PASS2 := Matrix(K,d2,d2,&cat[ElementToSequence(newN2[i]) : i in basis2] cat &cat[ElementToSequence(y) : y in Ys]);//ScalarMatrix(K,d2,1);
+	PASS1 := Matrix(K,d1,d1,&cat[ElementToSequence(newN1[i]) : i in basis1] cat &cat[ElementToSequence(x) : x in Xs]);
+	PASS2 := Matrix(K,d2,d2,&cat[ElementToSequence(newN2[i]) : i in basis2] cat &cat[ElementToSequence(y) : y in Ys]);
 	return PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LHHcut1,S1,S2;
 end function;
 function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1)
@@ -500,8 +476,8 @@ function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1)
 			break;
 		end if;
 	end for;
-	PASS1 := Matrix(K,d1,d1,&cat[ElementToSequence(newN1[i]) : i in basis1] cat &cat[ElementToSequence(x) : x in Xs]);//ScalarMatrix(K,d1,1);
-	PASS2 := Matrix(K,d2,d2,&cat[ElementToSequence(newN2[i]) : i in basis2] cat &cat[ElementToSequence(y) : y in Ys]);//ScalarMatrix(K,d2,1);
+	PASS1 := Matrix(K,d1,d1,&cat[ElementToSequence(newN1[i]) : i in basis1] cat &cat[ElementToSequence(x) : x in Xs]);
+	PASS2 := Matrix(K,d2,d2,&cat[ElementToSequence(newN2[i]) : i in basis2] cat &cat[ElementToSequence(y) : y in Ys]);
 	return PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LHHcut1;
 end function;
 function canonicalFormStab(d1,d2,newd,d,K,newN1,newN2,tabs)
@@ -623,191 +599,7 @@ function enumerateDegenerate1(d1,d2,dd1,dd2,d,K,Xs,Ys,HHcut1,side,savenewN1Sp,sa
 	end if;
 	return stabcut2;
 end function;
-function enumerateBasis2(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,LS1,LS2,W1Passed,WW2,Wter)
-	mystabcut := {};
-	IR := Integers();
-	SG := SymmetricGroup(d);
-	Gd := GL(d,K);
-	V1 := VectorSpace(K,d1);
-	V2 := VectorSpace(K,d2);
-	Va := VectorSpace(K,d);
-	V := TensorProduct(V1,V2);
-	PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)}>;
-	dd1 := Rank(redN1);
-	dd2 := Rank(redN2);
-	basis1 := {i : i in [1..newd] | redN1[i] in Basis(V1) and not(redN1[i] in {redN1[j] : j in [1..i-1]})};
-	basis2 := {i : i in [1..newd] | redN2[i] in Basis(V2) and not(redN2[i] in {redN2[j] : j in [1..i-1]})};
-	f := {HHcut2[i] : i in currentset};
-	U1 := sub<V1|0>;
-	U2 := sub<V2|0>;
-	for s in f do
-		x,y := tenstovectb(s*(Passage^(-1)),V1,V2,K);
-		U1 := U1 + sub<V1|x>;
-		U2 := U2 + sub<V2|x>;
-	end for;
-	Xs11 := [];
-	Xs21 := [];
-	Ys11 := [];
-	Ys21 := [];
-	Xs12 := [];
-	Xs22 := [];
-	Ys12 := [];
-	Ys22 := [];
-	for h in LS1 do
-		x,y := tenstovectb(h,V1,V2,K);
-		if x in U1 then
-			Xs11 cat:= [x];
-		else
-			Xs12 cat:= [x];
-		end if;
-		if y in U2 then
-			Ys11 cat:= [y];
-		else
-			Ys12 cat:= [y];
-		end if;
-	end for;
-	for h in LS2 do
-		x,y := tenstovectb(h,V1,V2,K);
-		if x in U1 then
-			Xs21 cat:= [x];
-		else
-			Xs22 cat:= [x];
-		end if;
-		if y in U2 then
-			Ys21 cat:= [y];
-		else
-			Ys22 cat:= [y];
-		end if;
-	end for;
-	X11space := sub<V1|Xs11>;
-	X12space := sub<V1|Xs12>;
-	dd1 := Dimension(X12space);
-	assert dd1+newd le d1;
-	assert X11space + sub<V1|{CharacteristicVector(V1,{i}) : i in [newd+1..dd1]}> eq X11space+X12space;
-	X21space := sub<V1|Xs21>;
-	X22space := sub<V1|Xs22>;
-	Y11space := sub<V1|Ys11>;
-	Y12space := sub<V1|Ys12>;
-	dd2 := Dimension(Y12space);
-	assert dd1+newd le d1;
-	assert Y11space + sub<V2|{CharacteristicVector(V2,{i}) : i in [newd+1..dd2]}> eq Y11space+Y12space;
-	Y21space := sub<V1|Ys21>;
-	Y22space := sub<V1|Ys22>;
-	ind :=0;
-	met := false;
-	while currentset ne [0 : i in [1..newd]] do
-		t := Cputime();
-		ind +:=1;
-		l1 := [];
-		l2 := [];
-		f := {HHcut2[i] : i in currentset};
-		for s in f do
-			x,y := tenstovectb(s*(Passage^(-1)),V1,V2,K);
-			l1 cat:= [x[i] : i in [1..d1]];
-			l2 cat:= [y[i] : i in [1..d2]];
-		end for;
-		saveN1 := Matrix(K,d,d1,l1 cat [0 : j in [1..(d-newd)*d1]]);
-		saveN2 := Matrix(K,d,d2,l2 cat [0 : j in [1..(d-newd)*d2]]);
-		tmpN1,tmpN2,list1,list2 := ReduceMat(saveN1,saveN2,d1,d2,d,K);
-		for j in [2..#list1] do
-			SwapRows(~saveN1,j,list1[j]);
-			SwapRows(~saveN2,j,list1[j]);
-		end for;
-		if d1 eq d then
-			for j in [2..#list2] do
-				SwapRows(~saveN1,j,list2[j]);
-				SwapRows(~saveN2,j,list2[j]);
-			end for;
-		end if;
-		savesaveN1 := tmpN1;
-		tmpredN1 := Submatrix(tmpN1,1,1,d,dd1);
-		tmpredN2 := Submatrix(tmpN2,1,1,d,dd2);
-		tab := ElementToSequence(tmpredN1);
-		seq := [tab[k] : k in [dd1*dd1+1..#tab]];
-		u := [IR!(seq[k])*2^(k-1) : k in [1..#seq]];
-		perm := tabs[dd1][1];
-		if #u ne 0 and &+u ne 0 and dd1 gt 1 then
-			perm := tabs[dd1][&+u];
-		end if;
-		
-		saveN1 := Transpose(perm)*saveN1;
-		saveN2 := Transpose(perm)*saveN2;
-		tmpN1,tmpN2 := ReduceMat(saveN1,saveN2,d1,d2,d,K);
-		assert savesaveN1 eq Transpose(EchelonForm(Transpose(tmpN1)*(perm^(-1))));
-		tab := ElementToSequence(Submatrix(tmpN1,1,1,d,dd1));
-		seq := [tab[k] : k in [dd1*dd1+1..#tab]];
-		u := [2^(k-1)*IR!(seq[k]) : k in [1..#seq]];
-		perm := tabs[dd1][1];
-		if #u ne 0 and &+u ne 0 and dd1 gt 1 then
-			perm := tabs[dd1][&+u];
-		end if;
-		assert perm eq Gd!1;
-		listofperms := {};
-		if tmpN1 eq redN1 then
-			SS := Stabilizer(PermMat,sub<Va|Rows(Transpose(tmpN1))>);
-			WW := sub<Va|Rows(Transpose(saveN2))>;
-			SSWW := Stabilizer(SS,WW);
-			QQ := RightTransversal(SS,SSWW);
-			if not( WW2 in Orbit(SS,WW)) then
-				currentset := nextset(currentset,#HHcut2,newd,V,HHcut2);
-				continue;
-			end if;
-			tmplistofperms := {q : q in QQ | WW*(q) eq WW2};
-			listofperms := {s*q : q in tmplistofperms,s in SSWW};
-			for t in listofperms do	
-				assert WW*t eq WW2;
-				assert t in SS;
-				assert Transpose(EchelonForm(Transpose(Transpose(t)*tmpN1))) eq tmpN1;
-				assert Transpose(EchelonForm(Transpose(Transpose(t)*saveN1))) eq redN1;
-				assert sub<Va|Rows(Transpose(saveN1))>*t eq sub<Va|Rows(Transpose(saveN1))>;
-			end for;
-		end if;
-		listN1 := [Transpose(q)*saveN1 : q in listofperms];
-		listN2 := [Transpose(q)*saveN2 : q in listofperms];
-		for i in [1..#listofperms] do
-			a,b := ReduceMat(listN1[i],listN2[i],d1,d2,d,K);
-			assert a eq redN1;
-			assert b eq redN2;
-			tmpN1 := Matrix(K,dd1,d1,&cat[ElementToSequence(listN1[i][j]) : j in basis1]);
-			tmpN2 := Matrix(K,dd2,d2,&cat[ElementToSequence(listN2[i][j]) : j in basis2]);
-			tmptmpN1 := ScalarMatrix(K,d1,1);
-			tmptmpN2 := ScalarMatrix(K,d2,1);
-			InsertBlock(~tmptmpN1,tmpN1,1,1);
-			InsertBlock(~tmptmpN2,tmpN2,1,1);
-			newElt := TensorProduct(tmptmpN1,tmptmpN2);
-			tmpX11sp := X11space*tmptmpN1;
-			tmpX12sp := X12space*tmptmpN1;
-			tmpX21sp := X21space*tmptmpN1;
-			tmpX22sp := X22space*tmptmpN1;
-			tmpY11sp := Y11space*tmptmpN2;
-			tmpY12sp := Y12space*tmptmpN2;
-			tmpY21sp := Y21space*tmptmpN2;
-			tmpY22sp := Y22space*tmptmpN2;
-			if not((tmpX11sp eq X21space and tmpX21sp eq X11space) or (tmpX11sp eq X11space and tmpX21sp eq X21space))  then
-				continue;
-			end if;
-			if not((tmpY11sp eq Y21space and tmpY21sp eq Y11space) or (tmpY11sp eq Y11space and tmpY21sp eq Y21space))  then
-				continue;
-			end if;
-			if tmpX11sp eq X11space and tmpX21sp eq X21space and tmpY11sp eq Y11space and tmpY21sp eq Y21space and X11space ne X21space then
-				if(#ReduceVectors(W1Passed,{l*newElt : l in LHHcut1}) eq 0) then
-					Include(~mystabcut,newElt);
-					assert Wter*newElt eq Wter;
-				end if;
-				continue;
-			end if;
-			M1 := Matrix(K,d-newd,d1,Basis(X11space) cat [CharacteristicVector(V1,{i}) : i in [newd+1..dd1]] cat Basis(X21space) cat Basis(X22space));
-			M2 := Matrix(K,d-newd,d1,Basis(Y11space) cat [CharacteristicVector(V2,{i}) : i in [newd+1..dd2]] cat Basis(Y21space) cat Basis(Y22space));
-			
-			//if not(met) then
-			//	if (tmpX11sp eq X21space and tmpX21sp eq X11space) then
-			//	end if;
-			//end if;
-		end for;
-		currentset := nextset(currentset,#HHcut2,newd,V,HHcut2);
-	end while;
-	return mystabcut;
-end function;
+
 function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 //Compute the stabilizer of the vector space generated by the (N1_i x N2_i), where
 //N1_i N2_i are the i-th line of N1 and N2
@@ -862,11 +654,7 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 	dd2 := Rank(redN2);
 	WW2 := sub<Va|Rows(Transpose(redN2))>;
 
-	if type eq 2 then
-		PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LHHcut1,S1,S2 := passageMatrixStab2(d1,d2,d,K,basis1,basis2,newN1,newN2,Gens,W1,side,aset1,aset2);
-	else
-		PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LHHcut1 := passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1);
-	end if;
+	PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LHHcut1 := passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1);
 
 	Passage := TensorProduct(PASS1,PASS2);
 	savenewN1Sp := savenewN1Sp*(PASS1^(-1));
@@ -878,20 +666,13 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 	assert sub<V|LHHcut1> eq W1;
 	W1Passed := W1*(Passage^(-1));
 	LHHcut1 := {l*(Passage^(-1)) : l in LHHcut1};
-	if type eq 2 then
-		LS1 := {l*(Passage^(-1)) : l in S1};
-		LS2 := {l*(Passage^(-1)) : l in S2};
-	end if;
 
 	stabcut1 := {};
 	stabcut2 := {};
 
-	if type eq 1 or type eq 3 then
+	if type eq 1 or type eq 2 then
 		stabcut1 := enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter);
 		stabcut2 := enumerateDegenerate1(d1,d2,dd1,dd2,d,K,Xs,Ys,HHcut1,side,savenewN1Sp,savenewN2Sp,W1Passed,Wter,Wbis);
-	elif type eq 2 then
-		//Never happens
-		stabcut1 := enumerateBasis2(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,LS1,LS2,W1Passed,WW2,Wter);
 	else
 		stabcut1 := enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter);
 	end if;
@@ -1057,7 +838,6 @@ function ListOfOrbsWithStabs(Orbits,r,t,m,n,K,tabs,condition)
 			Stab := Auts;
 			Stab := StabilizeMySpace(M1,M2,K,o1,o2,d,GG,tabs);
 			g3 := StabiExtend(Stab,o1,o2,m,n,Auts,K);
-			//end if;
 			Va := VectorSpace(K,m);
 			Vb := VectorSpace(K,n);
 			V := TensorProduct(Va,Vb);
@@ -1146,12 +926,9 @@ function getCanonicalMat(K,d,m,M)
 	SG := SymmetricGroup(d);
 	Gd := GL(d,K);
 	tabs := [[Gd!1]] cat [[Gd!1 : k in [1..2^(j*(d-j))]] : j in [2..M]] cat [[Gd!1]];
-	print [#t : t in tabs];
 	es := [ElementToSequence(ScalarMatrix(K,j,1)) : j in [2..d-1]];
 	PermMat :=sub<Gd | {PermutationMatrix(GF(2),s) : s in Generators(SG)}>;
 	for l in [m..M] do
-		print d-l,l;
-		print 2^(l*(d-l));
 		for k in [1..2^(l*(d-l))-1] do
 			if (tabs[l][k] ne Gd!1) then
 				continue;

@@ -78,35 +78,24 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
 	sols := {};
 	IR := Integers();
 	i := 1;
-	ntests := 0;
 	MatSpace := KMatrixSpace(GF(2),n,n);
 	aMat := vectomatrix(stabelt1,n,GF(2));
 	bMat := vectomatrix(stabelt2,n,GF(2));
 	FINPASS := AssociativeArray();
 	FINPASS2 := AssociativeArray();
-	ptests :=0;
 	for k in [1..#Orbs] do
 		o := Orbs[k];
 		Stab := Stabs[k];
 		tmpsols := {};
-		no := [vectomatrix(x,n,GF(2)) : x in o];
-		SMat := {vectomatrix(x,n,GF(2)) : x in o};
-		subMat := sub<MatSpace|SMat>;
 		O := sub<TV|o>;
 		if #{x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n} eq 0 then
 			continue;
 		end if;
 		Elt1 := {x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n};
 		list := {};
-		tmplist2 := {};
-		eltmet1 := {};
-		eltmet2 := {};
-		xt := Cputime();
 		tmpNElt1 := {};
 		tmpNElt2 := {};
 		elRank5 := [];
-		elRank4 := [];
-		tmp1 := [];
 
 		tmpNElt1 := {x : x in O | Rank(vectomatrix(x,n,GF(2))) eq n};
 		if #tmpNElt1 eq 0 then
@@ -138,17 +127,14 @@ function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,sta
 					assert stabelt1 eq elt*lambda;
 					assert stabelt2+stabelt1 eq elt2*psi;
 				end if;
-				ntests +:=1;
 			end for;
 			list join:=tmplist;
 		end for;
 
-		ptests +:= #list;
 		if #list ne 0 then
 			FINPASS[O] := list;
 		end if;
 	end for;
-	res :={};
 	somme :=0;
 	for O in Keys(FINPASS) do
 		l := FINPASS[O];
