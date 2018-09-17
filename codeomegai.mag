@@ -123,10 +123,6 @@ procedure addtosign(~sign,M1,M2,K,d1,d2,d,GG,HH,V1,V2,V,ranks)
 	Sort(~SETY,ftri);
 	SETX := &cat[s : s in SETX];
 	SETY := &cat[s : s in SETY];
-	print annulX,annulY;
-	print tabXs,tabYs;
-	print SETX,SETY;
-	print #HH;
 	sign := sign cat [[Rank(M1),Rank(M2)] cat ranks cat tabXs cat tabYs cat SETX cat SETY ]; //
 end procedure;
 
@@ -161,21 +157,14 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 	VV := TensorProduct(Va,Vb);
 	W := sub<V | {TensorProduct(N1[i],N2[i]) : i in [1..d-1]}>;
 	WW := sub<VV | {TensorProduct(M1[i],M2[i]) : i in [1..d-1]}>;
-	print "sg";
 	SG := SymmetricGroup(b);
-	print "sg";
 	St :={PermutationMatrix(K,s) : s in Generators(SG)};
-	print "sg";
 	Sta := {TensorProduct(a,a) : a in St} ;
 	RRemove := #{w : w in WW |Rank(Matrix(K,d1,d2,ElementToSequence(w))) ge b};
 	if RRemove ne 0 then
 		AA := TensorProduct(GL(d1,GF(2)),GL(d2,GF(2)));
 		HH := {g : g in GG | g in W};
-		print "computing stabilizer";
 		Stab := Auts;
-		print N1,N2;
-		print #HH -d+1;
-		print d1,d2;
 		g1 := {}; g2 := {};
 		if d1 lt b then
 			gens1 := [[0 : i in [1..d1*(d1+1)]] cat [0 : i in [1..j-1]] cat [1] cat [0 : i in [j+1..d1+1]] : j in [1..d1]];
@@ -241,7 +230,6 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 			end if;
 		end for;
 		myset := myset diff remove;
-		print "first orbs";
 		
 		OO := Setseq(SplitIntoOrbits(Stab,myset));
 		tensors := [Random(OO[i]) : i in [1..#OO]];
@@ -279,7 +267,6 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 			end if;
 		end for;
 		myset := myset diff remove;
-		print "second orbs";
 		OO := Setseq(SplitIntoOrbits(Stab,myset));
 		tensors := [Random(OO[i]) : i in [1..#OO]];
 		for j in [1..#tensors] do
@@ -293,9 +280,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 
 	//---------------------------------------------------------------------------------------------------------
 		IR := Integers();
-		print "adding to orbr";
 		ranks := [0:i in [1..d]];
-		print d1,d2,b;
 		MATrices := [Matrix(K,Minimum(d1+1,b),Minimum(d2+1,b),ElementToSequence(w)) : w in W];
 		RankOfMATrices := [Rank(MATrices[j]) : j in [1..#MATrices]];
 		for M in MATrices do
@@ -314,8 +299,6 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 			end for;
 		end for;
 		LRankOne := [MATrices[j] : j in [1..#MATrices] | RankOfMATrices[j] eq 1];
-		print "precom done";
-		print #orbits;
 		for o in orbits do
 			newranks := ranks;
 			o1 := IR!((#(o[1]))/d);
@@ -346,7 +329,6 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 	end if;
 end procedure;
 procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
-	print "start";
 	t:= Cputime();
 	N1 := Matrix(K,d-1,d1+1,&cat[[M1[i][k] : k in [1..d1]] cat [0] : i in [1..d-1]]);
 	N2 := Matrix(K,d-1,d2+1,&cat[[M2[i][k] : k in [1..d2]] cat [0] : i in [1..d-1]]);
@@ -363,11 +345,7 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 	HH := {g : g in GG | g in W};
 	WW := sub<VV | {TensorProduct(M1[i],M2[i]) : i in [1..d-1]}>;
 	AA := TensorProduct(GL(d1,GF(2)),GL(d2,GF(2)));
-	print "computing stabilizer";
 	Stab := Auts;
-	print N1,N2;
-	print #HH -d+1;
-	print d1,d2;
 	g1 := {}; g2 := {};
 	gens1 := [[0 : i in [1..d1*(d1+1)]] cat [0 : i in [1..j-1]] cat [1] cat [0 : i in [j+1..d1+1]] : j in [1..d1]];
 	Mat1 := [Matrix(K,d1+1,d1+1,l) : l in gens1];
@@ -375,22 +353,14 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 	gens2 := [[0 : i in [1..d2*(d2+1)]] cat [0 : i in [1..j-1]] cat [1] cat [0 : i in [j+1..d2+1]] : j in [1..d2]];
 	Mat2 := [Matrix(K,d2+1,d2+1,l) : l in gens2];
 	g2 := {TensorProduct(GL(d1+1,K)!1,M + GL(d2+1,K)!1) : M in Mat2};
-	print "hoy";
-	//SS := Stabilizer(AA,WW);
 	V1b := VectorSpace(K,d1);
 	V2b := VectorSpace(K,d2);
 	GGb := {TensorProduct(v,w) : v in V1b, w in V2b | v ne V1b!0 and w ne V2b!0};
 	SS := StabilizeMySpace(M1,M2,K,d1,d2,d-1,GGb,tabs);
-	print "ahoy";
 	g3 := StabiExtend(SS,d1,d2,Dimension(V1),Dimension(V2),Auts,K);
-	print "ahoy";
 	MG := MatrixGroup<(d1+1)*(d2+1),K|g1 join g2 join g3>;
-	//print #MG;
 	Stab := MG;
 	assert W^Stab eq {W};
-	"coucou";
-	print #HH;
-	print "stabilizer";
 	orbits := [];
 	newN1 := Matrix(K,d,d1+1,(&cat[[N1[i][k] : k in [1..d1+1]] : i in [1..d-1]]) cat [ 0: i in [1..d1]] cat [1]);
 	newN2 := Matrix(K,d,d2+1,(&cat[[N2[i][k] : k in [1..d2+1]] : i in [1..d-1]]) cat [ 0: i in [1..d2]] cat [1]);
@@ -410,10 +380,8 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 		end if;
 	end for;
 	myset := myset diff remove;
-	print "first orbs";
 	
 	OO := Setseq(SplitIntoOrbits(Stab,myset));
-	print "here";
 	tensors := [Random(OO[i]) : i in [1..#OO]];
 	for j in [1..#tensors] do
 		if not(tensors[j] in W) then
@@ -438,7 +406,6 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 		end if;
 	end for;
 	myset := myset diff remove;
-	print "second orbs";
 	OO := Setseq(SplitIntoOrbits(Stab,myset));
 	tensors := [Random(OO[i]) : i in [1..#OO]];
 	for j in [1..#tensors] do
@@ -452,8 +419,6 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 
 //---------------------------------------------------------------------------------------------------------
 	IR := Integers();
-	print "adding to orbr";
-	print Cputime(t);
 	ranks := [0:i in [1..d]];
 	MATrices := [Matrix(K,d1+1,d2+1,ElementToSequence(w)) : w in W];
 	RankOfMATrices := [Rank(MATrices[j]) : j in [1..#MATrices]];
@@ -473,7 +438,6 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 		end for;
 	end for;
 	LRankOne := [MATrices[j] : j in [1..#MATrices] | RankOfMATrices[j] eq 1];
-	print Cputime(t);
 	for o in orbits do
 		newranks := ranks;
 		o1 := IR!((#(o[1]))/d);
@@ -485,7 +449,6 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 		N1 := Matrix(K,d,d1,&cat[[NN1[i][j] : j in [1..d1]] : i in [1..d]]);
 		N2 := Matrix(K,d,d2,&cat[[NN2[i][j] : j in [1..d2]] : i in [1..d]]);
 		orbr cat:= [o];
-		//Include(~orbr,o);
 		newMAT := Matrix(K,d1,d2,ElementToSequence(TensorProduct(N1[d],N2[d])));
 		V1 := V1s[d1];
 		V2 := V2s[d2];
@@ -502,7 +465,6 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 		HH := Seqset(HH);
 		addtosign(~signature,N1,N2,K,d1,d2,d,Gens[d1][d2],HH,V1,V2,V,newranks);
 	end for;
-	print Cputime(t);
 end procedure;
 
 function listofperms(M1,M2,d1,d2,d,K)
@@ -525,7 +487,6 @@ end function;
 
 
 function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
-	//print "debut";
 	IR := Integers();
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
@@ -571,25 +532,17 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 	PermMattmp :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SymmetricGroup(d))}>;
 	currentset := [i : i in [1..d-newd]];
 	t := Cputime();
-	print Cputime(t);
-	print "compute reductions";
 	ind :=0;
 	if Dimension(sub<V|{HHcut2[i] : i in currentset}>+W1) ne d then
 		currentset := nextsetSupp(currentset,#HHcut2,d-Dimension(W1),V,HHcut2,W1);
 	end if;
 	assert Dimension(sub<V|{HHcut2[i] : i in currentset}>+W1) eq d;
-	print Cputime(t);
 	listofmat1 := [];
 	listofmat2 := [];
-	print "compute reductions";
 	ind :=0;
-	print "intersection";
 	t := Cputime();
 	while currentset ne [0 : i in [1..d-newd]] do
 		assert Dimension(sub<V|{HHcut2[i] : i in currentset}>+W1) eq d;
-		//print "num";
-		//print ind;
-		print currentset;
 		t := Cputime();
 		ind +:=1;
 		l1 := [];
@@ -605,7 +558,6 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 		tmpN1,tmpN2 := ReduceMatSide(tmpN1,tmpN2,d1,d2,d,K,side);
 		saveN1 := tmpN1;
 		saveN2 := tmpN2;
-		print d1;
 		perm := tabs[Dimension(W1)][d1][1];
 		if side eq 2 then
 			tab := ElementToSequence(tmpN1);
@@ -639,9 +591,7 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 		
 		assert #({1..Dimension(W1)} meet Seqset(list1)) eq Dimension(W1);
 		if side eq 2 then
-			print "stab";
 			SS := Stabilizer(PermMat,sub<Va|Rows(Transpose(tmpN1))>);
-			print "stab computed";
 			Genstmp := Setseq(Generators(SS));
 			ExtGens := [Ide : k in [1..#Genstmp]];
 			for k in [1..#Genstmp] do
@@ -672,15 +622,12 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 					W := sub<Va|Rows(Transpose(tmpN2))>;
 					lW := Orbit(SS,W);
 					if W2 in lW then
-						print Cputime(t);
 						return true,listofmat1,listofmat2;
 					end if;
 				end for;
 			end if;
 		else
-			print "stab";
 			SS := Stabilizer(PermMat,sub<Va|Rows(Transpose(tmpN2))>);
-			print "stab computed";
 			Genstmp := Setseq(Generators(SS));
 			ExtGens := [Ide : k in [1..#Genstmp]];
 			for k in [1..#Genstmp] do
@@ -711,7 +658,6 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 					W := sub<Va|Rows(Transpose(tmpN1))>;
 					lW := Orbit(SS,W);
 					if W2 in lW then
-						print Cputime(t);
 						return true,listofmat1,listofmat2;
 					end if;
 				end for;
@@ -719,32 +665,24 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 		end if;
 		listofmat1 cat:=[tmpN1];
 		listofmat2 cat:=[tmpN2];
-		print Cputime(t);
 		currentset := nextsetSupp(currentset,#HHcut2,d-Dimension(W1),V,HHcut2,W1);
 	end while;
 	return false,listofmat1,listofmat2;
 end function;
 
 function listofreductions(M1,M2,K,d1,d2,d,GG)
-	//print "debut";
 	SG := SymmetricGroup(d);
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
 	V := TensorProduct(V1,V2);
 	W := sub<V|{TensorProduct(M1[i],M2[i]) : i in [1..d]}>;
-	print "intersection";
 	t := Cputime();
 	HH := {g: g in GG | g in W};
-	print Cputime(t);
-	print "basis";
 	t := Cputime();
 	F := {s : s in Subsets(HH,d) | Dimension(sub<V|s>) eq d};
-	print Cputime(t);
-	print #F;
 	listofmat1 := [];
 	listofmat2 := [];
 	res := {1};
-	print "orbit";
 	t := Cputime();
 	for f in F do
 		l1 := [];
@@ -769,7 +707,6 @@ function listofreductions(M1,M2,K,d1,d2,d,GG)
 			listofmat2 cat:=[MM2];
 		end for;
 	end for;
-	print Cputime(t);
 	return listofmat1,listofmat2;
 end function;
 
@@ -790,7 +727,6 @@ function listtomat(l1,l2,K,d)
 	W := sub<V|{TensorProduct(N1[i],N2[i]) : i in [1..d]}>;
 	HH := {g: g in GG | g in W};
 	F := {s : s in Subsets(HH,d) | Dimension(sub<V|s>) eq d};
-	print #F;
 	return N1,N2;
 end function;
 
@@ -819,22 +755,17 @@ function computequotientofmatResolution(list,K,d,sig,tabs)
 	N2 := Matrix(K,d,d2,&cat[[NN2[i][j] : j in [1..d2]] : i in [1..d]]);
 	N1,N2 := ReduceMat(N1,N2,d1,d2,d,K);
 	Wp := sub<V|{TensorProduct(N1[i],N2[i]) : i in [1..d]}>;
-	//print N1,N2;
 	M1 :=N1;
 	M2 :=N2;
 
 	HHcut1,HHcut2,side := getHHcut(N1,N2,V1,V2,d,K,GG);
 	W2 := sub<V|HHcut2>;
-	print Dimension(W2),d;
-	print "not cut";
 	L := [];
 	W1 := sub<V|HHcut1>;
 	if #HHcut1 ne 0 then
 		L := Basis(W1);
 	end if;
 	Wtmp := W1;
-	print "hey";
-	print #L;
 	for h in HHcut2 do
 		if(not h in Wtmp) then
 			Wtmp := Wtmp+sub<V|h>;
@@ -843,8 +774,6 @@ function computequotientofmatResolution(list,K,d,sig,tabs)
 	end for;
 	xs := [];
 	ys := [];
-	print #L;
-	print Dimension(V1),Dimension(V2),d1,d2,d;
 	for l in L do
 		x,y := tenstovectb(l,V1,V2,K);
 		xs cat:=ElementToSequence(x);
@@ -892,7 +821,6 @@ function computequotientofmatResolution(list,K,d,sig,tabs)
 		M2,M1,list1,list2:= ReduceMatOneSide(N2,N1,d2,d1,d,K);
 		assert #({1..Dimension(W1)} meet Seqset(list1)) eq Dimension(W1);
 	end if;
-	print "first mat";
 	lM1 := [M1];
 	lM2 := [M2];
 	for k in [2..#list] do
@@ -929,7 +857,6 @@ procedure computeMatOrbsFile(orbit,d,K,sigfile,orbfile)
 		d1 := Rank(M1);
 		d2 := Rank(M2);
 		Auts := TensorProduct(GL(d1+1,K),GL(d2+1,K));
-		print i;
 		addtoorbMat(orbit[1..i-1],~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs);
 		if i mod 100 eq 0 then
 			PrintFile(sigfile,"sig cat:=");
@@ -957,7 +884,6 @@ procedure computeMatOrbsFileBounded(orbit,d,K,b,sigfile,orbfile,tabs)
 	Va := VectorSpace(K,d);
 	IR := Integers();
 	signature :=[];
-	//tabs := getCanonicalMat(K,d-1,9,b);
 	PrintFile(sigfile,"sig := [];");
 	PrintFile(orbfile,"orb := [];");
 	for i in [1..#orbit] do
@@ -971,7 +897,6 @@ procedure computeMatOrbsFileBounded(orbit,d,K,b,sigfile,orbfile,tabs)
 			continue;
 		end if;
 		Auts := TensorProduct(GL(d1+1,K),GL(d2+1,K));
-		print i;
 		addtoorbMatBounded(orbit[1..i-1],~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs);
 		if i mod 100 eq 0 then
 			PrintFile(sigfile,"sig cat:=");
@@ -1017,16 +942,13 @@ function computetabs(d,b,B,SB,K)
 			end for;
 			PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)} join Seqset(ExtGensMatAc)>;
 		end if;
-		print "hey",#PermMat;
 		tabstmp := [[Gd!1] : k in [1..Maximum({1,b-1,ss-1})]] cat [[Gd!1 : k in [1..2^(j*(dim-j))]] : j in [Maximum({b,ss})..dim-1]] cat [[Gd!1]];
 		es := [ElementToSequence(ScalarMatrix(K,j,1)) : j in [2..dim-1]];
 		for l in [Maximum({b,ss,2})..B] do
-			print l;
 			for k in [1..2^(l*(dim-l))-1] do
 				if (tabstmp[l][k] ne Gd!1) then
 					continue;
 				end if;
-				print k,ss;
 				tmpseq := IntToSeq(k,Ceiling(Log(2,dim*dim)));
 				seq := [tmpseq[j] : j in [1..l*(dim-l)]];
 				assert SeqToInt(seq,IR) eq k;
@@ -1083,9 +1005,6 @@ procedure removeRedundantSpaceResolution(orbr,signature,d,b,K,filename)
 			Isomorphism[signature[i]] := [orbr[i]];
 		end if;
 	end for;
-	print "coucou";
-	print #signature;
-	print #Keys(Isomorphism);
 	res := [];
 	ind := 0;
 	
@@ -1093,12 +1012,7 @@ procedure removeRedundantSpaceResolution(orbr,signature,d,b,K,filename)
 	PrintFile(filename,"orb := [];");
 	NN := #Keys(Isomorphism);
 	for k in Keys(Isomorphism) do
-		print "new key";
-		print NN;
-		print k;
-		print ind;
 		ind +:=1;
-		print #Isomorphism[k];
 		S := {Isomorphism[k][i] : i in computequotientofmatResolution(Isomorphism[k],K,d,k,tabs)};
 		for l in S do
 			Include(~res,l);
