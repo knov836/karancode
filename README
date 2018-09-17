@@ -5,7 +5,7 @@ for the quotient of the set of matrices spaces of dimension d by the action of
 GL_d x GL_d;
 ii/ the optimal formulas for the product of polynomials modulo X^l over GF(2).
 
-The file codeomegai.mag accomplishes the i/. It computes files such as
+i/ The file codeomegai.mag accomplishes the i/. It computes files such as
 sofile6, containing
 	orb := [];
 	orb cat:= 
@@ -70,5 +70,10 @@ of dimension d by taking as an input the array for matrices spaces of
 dimension d-1. If d=1, we have
 orb := [[[1],[1]]]
 
-The file shortproduct_formulas.mag contains the functions that can be used to
+ii/ The file shortproduct_formulas.mag contains the functions that can be used to
 compute the optimal formulas for the short product.
+The details are provided in the comments of the file.
+In the example that is give, we suppose that we have computed an array Orb
+given by i/.
+The result res is a set of matrix spaces containing T, the matrix space
+obtained by applying the function ShortProduct().
