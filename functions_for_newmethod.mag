@@ -1,4 +1,41 @@
+function ReduceVectors(W, HH)
+  return Exclude({ Normalize(ReduceVector(W, h)) : h in HH }, W!0);
+end function;
 
+function SplitIntoOrbitsAndReduce(Auts,W, HH)
+	OO := {};
+	while HH ne {} do
+		x := Random(HH);
+		O  := ReduceVectors(W,Orbit(Auts, x));
+		HH := HH diff O;
+		Include(~OO, O);
+	end while;
+	return OO;
+end function;
+function SplitIntoOrbits(Auts,HH)
+	OO := {};
+	while HH ne {} do
+		x := Random(HH);
+		O  := Orbit(Auts, x);
+		O := {o : o in O | o in HH};
+		HH := HH diff O;
+		Include(~OO, O);
+	end while;
+	return OO;
+end function;
+function SplitIntoRepresentatives(Auts,HH)
+	OO := {};
+	while HH ne {} do
+		x := Random(HH);
+		O  := Orbit(Auts, x);
+		O := {o : o in O | o in HH};
+		HH := HH diff O;
+		print OO;
+		print Random(O);
+		Include(~OO, Random(O));
+	end while;
+	return OO;
+end function;
 function SplitIntoOrbitsFast(Auts,HH)
 	OO := {};
 	while HH ne {} do
@@ -11,6 +48,10 @@ function SplitIntoOrbitsFast(Auts,HH)
 end function;
 function vectomatrix(v,dim,K)
 	return Matrix(K,dim,dim,ElementToSequence(v));
+end function;
+function mattolist(M,d1,d2)
+	res := &cat[[M[i][j] : j in [1..d2]] : i in [1..d1]];
+	return res;
 end function;
 
 function nextlistofelts(l,M)
@@ -32,6 +73,22 @@ function nextlistofelts(l,M)
 		l[i] := l[ind] +i-ind;
 	end for;
 	return l;
+end function;
+function nextsetSupp(currentset,M,d,V,Gens,W)
+//given H and a list of indexes of elements of H forming a free family,
+//construct a new list of indexes for the lexicographical order forming a free family
+//and this free family should form a complement of W
+	currentset := nextlistofelts(currentset,M);
+	if currentset eq [0 : i in [1..d]] then
+		return currentset;
+	end if;
+	while Dimension(W+sub<V|{Gens[i] : i in currentset}>) ne d+Dimension(W) do
+		currentset := nextlistofelts(currentset,M);
+		if currentset eq [0 : i in [1..d]] then
+			break;
+		end if;
+	end while;
+	return currentset;
 end function;
 function nextset(currentset,M,d,V,Gens)
 //given H and a list of indexes of elements of H forming a free family,
@@ -76,6 +133,13 @@ function tenstovectb(t,Va,Vb,K)
 	a := Basis(Va);
 	b := Basis(Vb);
 	return &+[a[i] : i in e],&+[b[i] : i in f];
+end function;
+function tenstovect(t,Va)
+	dim := Dimension(Va);
+	e := [i : i in [1..dim] | #{j : j in [(i-1)*dim+1..i*dim] | t[j] ne 0} ne 0];
+	f := [i : i in [1..dim] | #{j : j in [dim*k + i : k in [0..dim-1]] | t[j] ne 0} ne 0];
+	b := Basis(Va);
+	return [&+[b[j] : j in e], &+[b[j] : j in f]];
 end function;
 function determineCut(Gens,d1,d2,K)
 	V1 := VectorSpace(K,d1);
@@ -133,6 +197,53 @@ function determineCut(Gens,d1,d2,K)
 	// 3 - We enumerate all basis + 2 aligned degenerate spaces
 	return HHcut1,HHcut2,side,trueset,eset1,eset2,aset1,aset2,set1,set2,type;
 end function;
+
+function ReduceMatOneSide(M1,M2,d1,d2,d,K)
+	list1 := [1];
+	list2 := [1];
+	Wx := VectorSpaceWithBasis([M1[i]: i in list1]);
+	Wy := VectorSpaceWithBasis([M2[i]: i in list2]);
+	l1 := [1] cat [0: i in [1..d1-1]];
+	l2 := [1] cat [0: i in [1..d2-1]];
+	dim1 :=1;
+	dim2 :=1;
+	for j in [2..d] do
+		if M1[j] in Wx then
+			l1 cat:= Coordinates(Wx,M1[j]) cat [0 : i in [Dimension(Wx)+1..d1]];
+		else
+			dim1 +:=1;
+			l1 cat:= [0 : i in [1..dim1-1]] cat [1] cat [0 : i in [dim1+1..d1]];
+			Include(~list1,j);
+			Wx := VectorSpaceWithBasis([M1[i]: i in list1]);
+		end if;
+		if M2[j] in Wy then
+			l2 cat:= Coordinates(Wy,M2[j]) cat [0 : i in [Dimension(Wy)+1..d2]];
+		else
+			dim2 +:=1;
+			l2 cat:= [0 : i in [1..dim2-1]] cat [1] cat [0 : i in [dim2+1..d2]];
+			Include(~list2,j);
+			Wy := VectorSpaceWithBasis([M2[i]: i in list2]);
+		end if;
+	end for;
+	MM1 := Matrix(K,d,d1,l1);
+	MM2 := M2;
+	for j in [2..#list1] do
+		SwapRows(~MM1,j,list1[j]);
+		SwapRows(~MM2,j,list1[j]);
+	end for;
+	MM2 := Transpose(EchelonForm(Transpose(MM2)));
+	return MM1,MM2,list1,list2;
+end function;
+
+function ReduceMatSide(M1,M2,d1,d2,d,K,side)
+	if side ne 1 then
+		return ReduceMatOneSide(M1,M2,d1,d2,d,K);
+	else
+		MM2,MM1,list1,list2 := ReduceMatOneSide(M2,M1,d2,d1,d,K);
+		return MM1,MM2,list1,list2;
+	end if;
+end function;
+
 function ReduceMat(M1,M2,d1,d2,d,K)
 	list1 := [1];
 	list2 := [1];
@@ -173,9 +284,6 @@ function ReduceMat(M1,M2,d1,d2,d,K)
 	end if;
 	MM2 := Transpose(EchelonForm(Transpose(MM2)));
 	return MM1,MM2,list1,list2;
-end function;
-function ReduceVectors(W, HH)
-  return Exclude({ Normalize(ReduceVector(W, h)) : h in HH }, W!0);
 end function;
 function enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter)
 	mystabcut := {};
@@ -979,6 +1087,109 @@ function IntToSeq(n,j)
 		a,b := Quotrem(n,2^(2^j));
 		return IntToSeq(b,j-1) cat IntToSeq(a,j-1);
 	end if;
+end function;
+function getMaxinds(tab)
+	set := [];
+	red := [];
+	for i in [1..#tab] do
+		inds:={k :k in [1..#set] | set[k] eq tab[i]};
+		if #inds ne 0 then
+			j := Random(inds);
+			red[j] +:=1;
+		else
+			set cat:=[tab[i]];
+			red cat:=[1];
+		end if;
+	end for;
+	m,j := Maximum(red);
+	inds := {k : k in [1..#red] | red[k] eq m};
+	vecs := {set[k] : k in inds};
+	return { i : i in [1..#tab] | tab[i] in vecs},{i : i in [1..#tab] | tab[i] eq set[j]},m,{{i : i in [1..#tab]| tab[i] eq set[k]} : k in inds};
+end function;
+
+function getHHcut(N1,N2,V1,V2,d,K,GG)
+	d1 := Dimension(V1);
+	d2 := Dimension(V2);
+	V := TensorProduct(V1,V2);
+	W := sub<V|{TensorProduct(N1[i],N2[i]) : i in [1..d]}>;
+	HH := {g: g in GG | g in W};
+	Gens := Setseq(HH);
+	xs := [];
+	ys := [];
+	for i in [1..#Gens] do
+		x,y := tenstovectb(Gens[i],V1,V2,K);
+		xs cat:=[x];
+		ys cat:=[y];
+	end for;
+	set1,eset1,m1 := getMaxinds(xs);
+	set2,eset2,m2 := getMaxinds(ys);
+	side := 1;
+	trueset := set1;
+	if m1 lt m2 then
+		trueset := set2;
+		side := 2;
+	end if;
+	if (side eq 1 and #set1 ne #eset1) or (side eq 2 and #set2 ne #eset2) then
+		HHcut1 := [];
+		HHcut2 := Gens;
+		assert Seqset(HHcut1 cat HHcut2) eq HH;
+		return HHcut1,HHcut2,2;
+	end if;
+	HHcut1 := [Gens[i] : i in trueset];
+	HHcut2 := [Gens[i] : i in [1..#Gens]| not(i in trueset)];
+	assert Seqset(HHcut1 cat HHcut2) eq HH;
+	return HHcut1,HHcut2,side;
+end function;
+function getCanonicalMat(K,d,m,M)
+	IR := Integers();
+	Va := VectorSpace(K,d);
+	SG := SymmetricGroup(d);
+	Gd := GL(d,K);
+	tabs := [[Gd!1]] cat [[Gd!1 : k in [1..2^(j*(d-j))]] : j in [2..M]] cat [[Gd!1]];
+	print [#t : t in tabs];
+	es := [ElementToSequence(ScalarMatrix(K,j,1)) : j in [2..d-1]];
+	PermMat :=sub<Gd | {PermutationMatrix(GF(2),s) : s in Generators(SG)}>;
+	for l in [m..M] do
+		print d-l,l;
+		print 2^(l*(d-l));
+		for k in [1..2^(l*(d-l))-1] do
+			if (tabs[l][k] ne Gd!1) then
+				continue;
+			end if;
+			tmpseq := IntToSeq(k,Ceiling(Log(2,d*d)));
+			seq := [tmpseq[j] : j in [1..l*(d-l)]];
+			assert SeqToInt(seq,IR) eq k;
+
+			t1 := es[l-1] cat seq;
+			N1 := Transpose(Matrix(GF(2),d,l,t1));
+			W := sub<Va|{x : x in Rows(N1)}>;
+			SS := Stabilizer(PermMat,W);
+			QQ := RightTransversal(PermMat,SS);
+			for q in QQ do
+				V := W^q;
+				L1 := BasisMatrix(V);
+				E1 := ElementToSequence(Transpose(L1));
+				if #{E1[j] : j in [1..l*l] | E1[j] ne es[l-1][j]} ne 0 then
+					continue;
+				end if;
+				u1 := [IR!(E1[j])*2^(j-l*l-1) : j in [l*l+1..#E1]];
+				U := &+u1;
+				assert U ge k;
+				if U eq 0 then
+					break;
+				end if;
+				tabs[l][U] := q^(-1);
+				tmpseq := IntToSeq(U,Ceiling(Log(2,d*d)));
+				seq := [tmpseq[j] : j in [1..l*(d-l)]];
+				N := EchelonForm(Transpose(Matrix(GF(2),d,l,es[l-1] cat seq)));
+				Vb := sub<Va|{x : x in Rows(N^tabs[l][U])}>;
+				assert Vb eq W;
+				assert EchelonForm(N^tabs[l][U]) eq N1;
+			end for;
+			tabs[l][k] := Gd!1;
+		end for;
+	end for;
+	return tabs;
 end function;
 function ListOfCanonicalForms(K,d,ss,M)
 //Given an array of matrices M, compute an array of invertible matrices P
