@@ -35,7 +35,7 @@ function signature(M1,M2,K,d1,d2,d)
 	HHVecx := [];
 	HHVecy := [];
 	for h in HH do
-		x,y := tenstovectb(h,V1,V2,K);
+		x,y := TensorToVectors(h,V1,V2,K);
 		HHVecx cat:= [x];
 		HHVecy cat:= [y];
 	end for;
@@ -88,7 +88,7 @@ procedure addtosign(~sign,M1,M2,K,d1,d2,d,GG,HH,V1,V2,V,ranks)
 	HHVecx := [];
 	HHVecy := [];
 	for h in HH do
-		x,y := tenstovectb(h,V1,V2,K);
+		x,y := TensorToVectors(h,V1,V2,K);
 		HHVecx cat:= [x];
 		HHVecy cat:= [y];
 	end for;
@@ -235,7 +235,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 		tensors := [Random(OO[i]) : i in [1..#OO]];
 		for j in [1..#tensors] do
 			if not(tensors[j] in W) then
-				x,y := tenstovectb(tensors[j],V1,V2,K);
+				x,y := TensorToVectors(tensors[j],V1,V2,K);
 				NN1 := Matrix(K,d,Dimension(V1),l1 cat [x[i] : i in [1..Dimension(V1)]]);
 				NN2 := Matrix(K,d,Dimension(V2),l2 cat [y[i] : i in [1..Dimension(V2)]]);
 				Include(~orbits,[mattolist(NN1,d,Dimension(V1)),mattolist(NN2,d,Dimension(V2))]);
@@ -271,7 +271,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 		tensors := [Random(OO[i]) : i in [1..#OO]];
 		for j in [1..#tensors] do
 			if not(tensors[j] in W) then
-				x,y := tenstovectb(tensors[j],V1,V2,K);
+				x,y := TensorToVectors(tensors[j],V1,V2,K);
 				NN1 := Matrix(K,d,Dimension(V1),l1 cat [x[i] : i in [1..Dimension(V1)]]);
 				NN2 := Matrix(K,d,Dimension(V2),l2 cat [y[i] : i in [1..Dimension(V2)]]);
 				Include(~orbits,[mattolist(NN1,d,Dimension(V1)),mattolist(NN2,d,Dimension(V2))]);
@@ -385,7 +385,7 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 	tensors := [Random(OO[i]) : i in [1..#OO]];
 	for j in [1..#tensors] do
 		if not(tensors[j] in W) then
-			x,y := tenstovectb(tensors[j],V1,V2,K);
+			x,y := TensorToVectors(tensors[j],V1,V2,K);
 			NN1 := Matrix(K,d,d1+1,l1 cat [x[i] : i in [1..d1+1]]);
 			NN2 := Matrix(K,d,d2+1,l2 cat [y[i] : i in [1..d2+1]]);
 			Include(~orbits,[mattolist(NN1,d,d1+1),mattolist(NN2,d,d2+1)]);
@@ -410,7 +410,7 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 	tensors := [Random(OO[i]) : i in [1..#OO]];
 	for j in [1..#tensors] do
 		if not(tensors[j] in W) then
-			x,y := tenstovectb(tensors[j],V1,V2,K);
+			x,y := TensorToVectors(tensors[j],V1,V2,K);
 			NN1 := Matrix(K,d,d1+1,l1 cat [x[i] : i in [1..d1+1]]);
 			NN2 := Matrix(K,d,d2+1,l2 cat [y[i] : i in [1..d2+1]]);
 			Include(~orbits,[mattolist(NN1,d,d1+1),mattolist(NN2,d,d2+1)]);
@@ -505,7 +505,7 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 	N1part := [];
 	N2part := [];
 	for l in L do
-		x,y := tenstovectb(l,V1,V2,K);
+		x,y := TensorToVectors(l,V1,V2,K);
 		N1part cat:=ElementToSequence(x);
 		N2part cat:=ElementToSequence(y);
 	end for;
@@ -549,7 +549,7 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 		l2 := [];
 		f := {HHcut2[i] : i in currentset};
 		for s in f do
-			x,y := tenstovectb(s,V1,V2,K);
+			x,y := TensorToVectors(s,V1,V2,K);
 			l1 cat:= [x[i] : i in [1..d1]];
 			l2 cat:= [y[i] : i in [1..d2]];
 		end for;
@@ -688,7 +688,7 @@ function listofreductions(M1,M2,K,d1,d2,d,GG)
 		l1 := [];
 		l2 := [];
 		for s in f do
-			x,y := tenstovectb(s,V1,V2,K);
+			x,y := TensorToVectors(s,V1,V2,K);
 			l1 cat:= [x[i] : i in [1..d1]];
 			l2 cat:= [y[i] : i in [1..d2]];
 		end for;
@@ -775,7 +775,7 @@ function computequotientofmatResolution(list,K,d,sig,tabs)
 	xs := [];
 	ys := [];
 	for l in L do
-		x,y := tenstovectb(l,V1,V2,K);
+		x,y := TensorToVectors(l,V1,V2,K);
 		xs cat:=ElementToSequence(x);
 		ys cat:=ElementToSequence(y);
 	end for;

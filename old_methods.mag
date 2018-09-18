@@ -1,0 +1,266 @@
+function PolyMul(K, m, n)
+  Va := VectorSpace(K, m);
+  Vb := VectorSpace(K, n);
+  GG := { Normalize(TensorProduct(a, b))
+        : a in Va, b in Vb | a ne 0 and b ne 0 };
+
+  TT := [ &+[ TensorProduct(CharacteristicVector(Va, {i+1}),
+                            CharacteristicVector(Vb, {j+1}))
+            : i in [0..m-1] | j ge 0 and j lt n where j := k-i ]
+        : k in [0..m+n-2] ];
+  T  := sub<TensorProduct(Va, Vb) | TT>;
+
+  R<X>   := PolynomialRing(K);
+  MkAut1 := func<map, n | Matrix(n, [ Coefficient(map(X^i, n), j)
+                                    : i in [0..n-1], j in [0..n-1] ])>;
+  MkAut2 := func<map    | TensorProduct(MkAut1(map, m), MkAut1(map, n))>;
+
+  Gens   := [ func<P, n | R!(Evaluate(P, 1/X)*X^(n-1))> ] cat
+            [ func<P, n | R!(Evaluate(P, z-X))> : z in K | z ne 0 ];
+  Auts   := MatrixGroup<Degree(T), K | { MkAut2(map) : map in Gens }>;
+  assert { Normalize(g) : g in OrbitClosure(Auts, GG) } eq GG;
+  assert T^Auts eq { T };
+
+  return T, Auts, GG;
+end function;
+function MulField(K,n)
+	T := ElementToSequence(IrreduciblePolynomial(K,n));
+	R := PolynomialRing(K,2*n+1,"grevlex");
+	P := &+[T[i] * R.1^(i-1) : i in [1..n+1]];
+	print R;
+	print R!(P);
+	I := ideal<R|P>;
+	Q<q> := quo<R | I>;
+	Va := VectorSpace(K,n);
+	BA := Basis(Va);
+	A := &+[Q.(i+1)*q^(i-1) : i in [1..n]];
+	B := &+[Q.(i+n+1)*q^(i-1) : i in [1..n]];
+	V := TensorProduct(Va,Va);
+	CC := [V![Evaluate(Coefficient(A*B,q,i),[1] cat ElementToSequence(u) cat ElementToSequence(v)):
+	u in BA, v in BA] : i in [0..n-1]];
+	for c in CC do
+		print "";
+		print Matrix(K,n,n,ElementToSequence(c));
+	end for;
+	GG := { Normalize(TensorProduct(a, b))
+        : a in Va, b in Va | a ne 0 and b ne 0 };
+	T := sub<V|CC>;
+	A := TensorProduct(GL(n,K),GL(n,K));
+	Auts := Stabilizer(A,T);
+	return T,GG,Auts;
+end function;
+function GeneralPolMul(K,n,T)
+	R := PolynomialRing(K,2*n+1,"grevlex");
+	P := &+[T[i] * R.1^(i-1) : i in [1..n+1]];
+	print R;
+	print R!(P);
+	I := ideal<R|P>;
+	Q<q> := quo<R | I>;
+	Va := VectorSpace(K,n);
+	BA := Basis(Va);
+	A := &+[Q.(i+1)*q^(i-1) : i in [1..n]];
+	B := &+[Q.(i+n+1)*q^(i-1) : i in [1..n]];
+	V := TensorProduct(Va,Va);
+	CC := [V![Evaluate(Coefficient(A*B,q,i),[1] cat ElementToSequence(u) cat ElementToSequence(v)):
+	u in BA, v in BA] : i in [0..n-1]];
+	for c in CC do
+		print "";
+		print Matrix(K,n,n,ElementToSequence(c));
+	end for;
+	T := sub<V|CC>;
+	return T;
+end function;
+function ToeplitzMul(K)
+	Va := VectorSpace(K,5);
+	Vb := VectorSpace(K,3);
+	V := TensorProduct(Va,Vb);
+	BA := Basis(Va);
+	BB := Basis(Vb);
+	a1 := &+[TensorProduct(BA[i],BB[i]) : i in [1..3]];
+	a2 := &+[TensorProduct(BA[i+1],BB[i]) : i in [1..3]];
+	a3 := &+[TensorProduct(BA[i+2],BB[i]) : i in [1..3]];
+	T := sub<V|{a1,a2,a3}>;
+	GG := { Normalize(TensorProduct(a, b))
+        : a in Va, b in Vb | a ne 0 and b ne 0 };
+	return T,GG;
+end function;
+
+function PolyMulMod(K, n)
+  Va := VectorSpace(K, n);
+  Vb := VectorSpace(K, n);
+  V := TensorProduct(Va,Vb);
+  GG := { Normalize(TensorProduct(a, b))
+        : a in Va, b in Vb | a ne 0 and b ne 0 };
+
+ print [[ TensorProduct(CharacteristicVector(Va, {i+1}),
+                            CharacteristicVector(Vb, {j+1}))
+            : i in [k+1..n-1] | j ge 0 and j lt n where j := k-i+n ]
+        : k in [0..n-1] ];
+  TT := [ &+[ TensorProduct(CharacteristicVector(Va, {i+1}),
+                            CharacteristicVector(Vb, {j+1}))
+            : i in [0..k] | j ge 0 and j lt n where j := k-i ]
++ (&+([V!0] cat [ TensorProduct(CharacteristicVector(Va, {i+1}),
+                            CharacteristicVector(Vb, {j+1}))
+            : i in [k+1..n-1] | j ge 0 and j lt n where j := k-i+n ]))
+        : k in [0..n-1] ];
+  T  := sub<TensorProduct(Va, Vb) | TT>;
+
+  A := TensorProduct(GL(n,GF(2)),GL(n,GF(2)));
+  Autss := A;//Stabilizer(A,T);
+
+  return T, Autss, GG;
+end function;
+
+function ShortProduct(K, n)
+  Va := VectorSpace(K, n);
+  Vb := VectorSpace(K, n);
+  V := TensorProduct(Va,Vb);
+  GG := { Normalize(TensorProduct(a, b))
+        : a in Va, b in Vb | a ne 0 and b ne 0 };
+
+  TT := [ &+[ TensorProduct(CharacteristicVector(Va, {i+1}),
+                            CharacteristicVector(Vb, {j+1}))
+            : i in [0..n-1] | j ge 0 and j lt n where j := k-i ]
+        : k in [0..n-1] ];
+  T  := sub<TensorProduct(Va, Vb) | TT>;
+  A := TensorProduct(GL(n,GF(2)),GL(n,GF(2)));
+  B := Basis(T);
+  SS := A;
+  subT := sub<T|T!0>;
+  for b in B do
+	subT := subT + sub<T|b>;
+  	SS := Stabilizer(SS,subT);
+  end for;
+  Autss := SS;
+
+  return T, Autss, GG;
+end function;
+/*****************************************************************************/
+
+function MatMul(K, m, n, l)
+  Va := VectorSpace(K, m*n);
+  Vb := VectorSpace(K, n*l);
+  GG := { Normalize(TensorProduct(a, b))
+        : a in Va, b in Vb | a ne 0 and b ne 0 };
+
+  TT := [ &+[ TensorProduct(CharacteristicVector(Va, {(i-1)*n+j}),
+                            CharacteristicVector(Vb, {(j-1)*l+k}))
+            : j in [1..n] ]
+        : k in [1..l], i in [1..m] ];
+  TV := TensorProduct(Va, Vb);
+  T  := sub<TV | TT>;
+
+  MkAut := func<L, M, R | TensorProduct(TensorProduct(L,      Transpose(M)),
+                                        TensorProduct(M^(-1), Transpose(R)))>;
+  MkAuttest := func<L,  R | TensorProduct(L,R)>;
+  R<X> := PolynomialRing(K);
+  mn := m*n;
+  tt := Matrix(K,mn*n*l,mn*n*l,[<i+1,j+1,K!Coefficient(X^((i mod mn)*mn + i div mn),j)> : i in [0..mn*n*l-1], j in [0..mn*n*l-1]]);
+  ttt:= GL(mn*n*l,K)!tt;
+  print T;
+  print T^ttt;
+  if Dimension(Va) ne Dimension(Vb) then
+  Gens  := { MkAut(    M, GLn!1, GLl!1) : M in Generators(GLm) } join
+           { MkAut(GLm!1,     M, GLl!1) : M in Generators(GLn) } join
+           { MkAut(GLm!1, GLn!1,     M) : M in Generators(GLl) }
+           where GLm := GL(m, K) where GLn := GL(n, K) where GLl := GL(l, K);
+  else
+  Gens  := { MkAut(    M, GLn!1, GLl!1) : M in Generators(GLm) } join
+           { MkAut(GLm!1,     M, GLl!1) : M in Generators(GLn) } join
+           { MkAut(GLm!1, GLn!1,     M) : M in Generators(GLl) } 
+           where GLm := GL(m, K) where GLn := GL(n, K) where GLl := GL(l, K);
+  end if;
+
+  Auts  := MatrixGroup<Degree(T), K | Gens>;
+
+  assert { Normalize(g) : g in OrbitClosure(Auts, GG) } eq GG;
+  assert T^Auts eq { T };
+  return T, Auts, GG;
+end function;
+
+/*****************************************************************************/
+
+function ReduceVectors(W, HH)
+  return Exclude({ Normalize(ReduceVector(W, h)) : h in HH }, W!0);
+end function;
+
+procedure ExpandSubspace(W, HH, GG, dr, r,~moy, ~SS, ~ntests)
+  if dr eq 0 then
+    ntests +:= 1;
+    if Dimension(sub<W | { g : g in GG | g in W }>) eq r then
+      Include(~SS, W);
+    end if;
+  elif dr gt 0 then
+    HH := Setseq(ReduceVectors(W, HH));
+    ptests := ntests;
+    for i in [1..#HH] do
+      ExpandSubspace(W + sub<Generic(W) | HH[i]>, HH[i+1..#HH],
+                     GG, dr-1, r,~moy, ~SS, ~ntests);
+    end for;
+    ttests :=ntests -ptests;
+    if dr eq 1 then
+        moy[1] +:= 1;
+        moy[2] +:= #HH;
+    end if;
+  end if;
+end procedure;
+
+function SplitIntoOrbits(Auts, W, HH)
+  OO := {};
+  while HH ne {} do
+	x := Random(HH);
+	O  := ReduceVectors(W, Orbit(Auts, x));
+	HH := HH diff O;
+	Include(~OO, O);
+  end while;
+  return OO;
+end function;
+
+procedure ExpandSubspaceWithOrbits(W, Auts, HH, GG, dr, r, ~SS, ~ntests)
+  if dr eq 0 then
+    ntests +:= 1;
+    if Dimension(sub<W | { g : g in GG | g in W }>) eq r then
+      Include(~SS, W);
+    end if;
+  elif dr gt 0 then
+    Auts := Stabilizer(Auts, W);
+    if #Auts eq 1 then
+      ExpandSubspace(W, HH, GG, dr, r,~moy, ~SS, ~ntests);
+    else
+      HH := ReduceVectors(W, HH);
+      OO := Setseq(SplitIntoOrbits(Auts, W, HH));
+      Sort(~OO, func<o1, o2 | #o2 - #o1>);
+      for i in [1..#OO] do
+        ExpandSubspaceWithOrbits(W + sub<Generic(W) | Random(OO[i])>, Auts, &join OO[i..#OO],
+        GG, dr-1, r, ~SS, ~ntests);
+      end for;
+    end if;
+  end if;
+end procedure;
+
+
+function KaraN(T, GG, r)
+  SS     := {};
+  ntests := 0;
+  moy := [0 : k in [1..10]];
+  ExpandSubspace(T, GG, GG, r-Dimension(T), r, ~SS, ~ntests);
+  return SS, ntests,moy;
+end function;
+
+/*****************************************************************************/
+
+function KaraNWithOrbits(T, GG, Auts, r)
+  SS     := {};
+  ntests := 0;
+  ExpandSubspaceWithOrbits(T, Auts, GG, GG, r-Dimension(T), r, ~SS, ~ntests);
+  print #SS;
+  return &join(SS^Stabilizer(Auts,T)), ntests;
+end function;
+
+/*****************************************************************************/
+
+function GetFormulas(GG, SS)
+  r := Dimension(Random(SS));
+  return &join{ { F : F in Subsets({ g : g in GG | g in W }, r)
+                    | Dimension(sub<W | F>) eq r  } : W in SS };
+end function;
