@@ -134,38 +134,40 @@ function determineCut(Gens,d1,d2,K)
 	end for;
 	set1,eset1,m1,aset1 := getMaxinds(xs);
 	set2,eset2,m2,aset2 := getMaxinds(ys);
+	//side=1 if the degenerate space is horizontal, 2 if it is vertical
 	side := 1;
 	trueset := set1;
 	if m1 lt m2 then
 		trueset := set2;
 		side := 2;
 	end if;
-	HHcut1 := [Gens[i] : i in trueset];
-	HHcut2 := [Gens[i] : i in [1..#Gens]| not(i in trueset)];
+	DegenerateElements := [Gens[i] : i in trueset];
+	//DegenerateElements contains the non zero elements of the degenerate space
+	NotDegenerateElements := [Gens[i] : i in [1..#Gens]| not(i in trueset)];
 
-	if #HHcut2 eq 0 then
-		HHcut2 := HHcut1;
-		HHcut1 := [];
+	if #NotDegenerateElements eq 0 then
+		NotDegenerateElements := DegenerateElements;
+		DegenerateElements := [];
 	end if;
 
 	if side eq 2 then
-		if #aset2 eq 3 and Dimension(sub<V|HHcut1>) eq 2*Dimension(sub<V|{Gens[i] : i in eset2}>) then
+		if #aset2 eq 3 and Dimension(sub<V|DegenerateElements>) eq 2*Dimension(sub<V|{Gens[i] : i in eset2}>) then
 			type := 2;
 		elif #aset2 eq 1 then
 			type :=1;
 		else
-			HHcut2 := Gens;
-			HHcut1 := [];
+			NotDegenerateElements := Gens;
+			DegenerateElements := [];
 			side :=2;
 		end if;
 	else
-		if #aset1 eq 3 and Dimension(sub<V|HHcut1>) eq 2*Dimension(sub<V|{Gens[i] : i in eset1}>) then
+		if #aset1 eq 3 and Dimension(sub<V|DegenerateElements>) eq 2*Dimension(sub<V|{Gens[i] : i in eset1}>) then
 			type := 2;
 		elif #aset1 eq 1 then
 			type :=1;
 		else
-			HHcut2 := Gens;
-			HHcut1 := [];
+			NotDegenerateElements := Gens;
+			DegenerateElements := [];
 			side :=2;
 		end if;
 	end if;
@@ -173,7 +175,7 @@ function determineCut(Gens,d1,d2,K)
 	// 0 - We enumerate all basis
 	// 1 - We enumerate all basis + 1 degenerate space
 	// 2 - We enumerate all basis + 2 unaligned degenerate spaces
-	return HHcut1,HHcut2,side,trueset,eset1,eset2,aset1,aset2,set1,set2,type;
+	return DegenerateElements,NotDegenerateElements,side,trueset,eset1,eset2,set1,set2,type;
 end function;
 
 function ReduceMatOneSide(M1,M2,d1,d2,d,K)
@@ -263,7 +265,7 @@ function ReduceMat(M1,M2,d1,d2,d,K)
 	MM2 := Transpose(EchelonForm(Transpose(MM2)));
 	return MM1,MM2,list1,list2;
 end function;
-function enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter)
+function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter)
 	mystabcut := {};
 	IR := Integers();
 	SG := SymmetricGroup(d);
@@ -283,7 +285,7 @@ function enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2
 		ind +:=1;
 		l1 := [];
 		l2 := [];
-		f := {HHcut2[i] : i in currentset};
+		f := {NotDegenerateElements[i] : i in currentset};
 		for s in f do
 			x,y := TensorToVectors(s*(Passage^(-1)),V1,V2,K);
 			l1 cat:= [x[i] : i in [1..d1]];
@@ -332,7 +334,7 @@ function enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2
 			SSWW := Stabilizer(SS,WW);
 			QQ := RightTransversal(SS,SSWW);
 			if not( WW2 in Orbit(SS,WW)) then
-				currentset := nextset(currentset,#HHcut2,newd,V,HHcut2);
+				currentset := nextset(currentset,#NotDegenerateElements,newd,V,NotDegenerateElements);
 				continue;
 			end if;
 			tmplistofperms := {q : q in QQ | WW*(q) eq WW2};
@@ -358,16 +360,16 @@ function enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2
 			InsertBlock(~tmptmpN1,tmpN1,1,1);
 			InsertBlock(~tmptmpN2,tmpN2,1,1);
 			newElt := TensorProduct(tmptmpN1,tmptmpN2);
-			if(#ReduceVectors(W1Passed,{l*newElt : l in LHHcut1}) eq 0) then
+			if(#ReduceVectors(W1Passed,{l*newElt : l in LDegenerateElements}) eq 0) then
 				Include(~mystabcut,newElt);
 				assert Wter*newElt eq Wter;
 			end if;
 		end for;
-		currentset := nextset(currentset,#HHcut2,newd,V,HHcut2);
+		currentset := nextset(currentset,#NotDegenerateElements,newd,V,NotDegenerateElements);
 	end while;
 	return mystabcut;
 end function;
-function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1)
+function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,DegenerateElements,W1)
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
 	Va := VectorSpace(K,d);
@@ -380,11 +382,11 @@ function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1)
 
 	Xs := [];
 	Ys := [];
-	LHHcut1 := {};
+	LDegenerateElements := {};
 	tmpW1 := sub<V|0>;
 	savenewN1Sp := newN1Sp;
 	savenewN2Sp := newN2Sp;
-	for h in HHcut1 do
+	for h in DegenerateElements do
 		tmp := tmpW1 + sub<V|h>;
 		if Dimension(tmp) gt Dimension(tmpW1) then
 			x,y := TensorToVectors(h,V1,V2,K);
@@ -397,7 +399,7 @@ function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1)
 				Ys cat:=[y];
 			end if;
 			tmpW1 := tmp;
-			LHHcut1 join:={h};
+			LDegenerateElements join:={h};
 		end if;
 		if Dimension(tmp) eq Dimension(W1) then
 			break;
@@ -405,7 +407,7 @@ function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1)
 	end for;
 	PASS1 := Matrix(K,d1,d1,&cat[ElementToSequence(newN1[i]) : i in basis1] cat &cat[ElementToSequence(x) : x in Xs]);
 	PASS2 := Matrix(K,d2,d2,&cat[ElementToSequence(newN2[i]) : i in basis2] cat &cat[ElementToSequence(y) : y in Ys]);
-	return PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LHHcut1;
+	return PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LDegenerateElements;
 end function;
 function canonicalFormStab(d1,d2,newd,d,K,newN1,newN2,tabs)
 	IR := Integers();
@@ -443,7 +445,8 @@ function canonicalFormStab(d1,d2,newd,d,K,newN1,newN2,tabs)
 	basis2 := {i : i in [1..newd] | redN2[i] in Basis(V2) and not(redN2[i] in {redN2[j] : j in [1..i-1]})};
 	return basis1,basis2,redN1,redN2,newN1,newN2,perm;
 end function;
-function enumerateDegenerate1(d1,d2,dd1,dd2,d,K,Xs,Ys,HHcut1,side,savenewN1Sp,savenewN2Sp,W1Passed,Wter,Wbis)
+function StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,savenewN1Sp,savenewN2Sp,W1Passed,Wter,Wbis)
+//Compute additional generators stabilizing the degenerate space
 	stabcut2 := {};
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
@@ -467,11 +470,11 @@ function enumerateDegenerate1(d1,d2,dd1,dd2,d,K,Xs,Ys,HHcut1,side,savenewN1Sp,sa
 			Ys cat:=[y];
 		end if;
 	end for;
-	V1HHcut1 := sub<V1|Xs>;
-	V2HHcut1 := sub<V2|Ys>;
-	BB1 := Basis(V1HHcut1);
-	BB2 := Basis(V2HHcut1);
-	if #HHcut1 ne 0 then
+	V1DegenerateElements := sub<V1|Xs>;
+	V2DegenerateElements := sub<V2|Ys>;
+	BB1 := Basis(V1DegenerateElements);
+	BB2 := Basis(V2DegenerateElements);
+	if #DegenerateElements ne 0 then
 		if dd1 lt d1 then
 			Gld1 := GL(d1-dd1,K);
 			Gens1 := Generators(Gld1);
@@ -532,9 +535,6 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 	IR := Integers();
 	SG := SymmetricGroup(d);
 	Gd := GL(d,K);
-	listofmat1 := [];
-	listofmat2 := [];
-	PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)}>;
 	Va := VectorSpace(K,d);
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
@@ -545,9 +545,9 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 	HH := {g: g in GG | g in W};
 
 	Gens := Setseq(HH);
-	HHcut1,HHcut2,side,trueset,eset1,eset2,aset1,aset2,set1,set2,type := determineCut(Gens,d1,d2,K);
-	W2 := sub<V|HHcut2>;
-	W1 := sub<V|HHcut1>;
+	DegenerateElements,NotDegenerateElements,side,trueset,eset1,eset2,set1,set2,type := determineCut(Gens,d1,d2,K);
+	W2 := sub<V|NotDegenerateElements>;
+	W1 := sub<V|DegenerateElements>;
 	newd := Dimension(W2);
 	if #trueset eq #W-1 then
 		if side eq 2 then
@@ -562,13 +562,13 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 	end if;
 
 	currentset := [i : i in [1..newd]];
-	if Dimension(sub<V|{HHcut2[i] : i in currentset}>) ne newd then
-		currentset := nextset(currentset,#HHcut2,newd,V,HHcut2);
+	if Dimension(sub<V|{NotDegenerateElements[i] : i in currentset}>) ne newd then
+		currentset := nextset(currentset,#NotDegenerateElements,newd,V,NotDegenerateElements);
 	end if;
 	xs := [];
 	ys := [];
 	for i in currentset do
-		x,y := TensorToVectors(HHcut2[i],V1,V2,K);
+		x,y := TensorToVectors(NotDegenerateElements[i],V1,V2,K);
 		xs cat:=ElementToSequence(x);
 		ys cat:=ElementToSequence(y);
 	end for;
@@ -580,7 +580,7 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 	dd2 := Rank(redN2);
 	WW2 := sub<Va|Rows(Transpose(redN2))>;
 
-	PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LHHcut1 := passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,HHcut1,W1);
+	PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LDegenerateElements := passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,DegenerateElements,W1);
 
 	Passage := TensorProduct(PASS1,PASS2);
 	savenewN1Sp := savenewN1Sp*(PASS1^(-1));
@@ -589,18 +589,18 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 	Wter := W*(Passage^(-1));
 	assert redN1*PASS1 eq newN1 and redN2*PASS2 eq newN2;
 	
-	assert sub<V|LHHcut1> eq W1;
+	assert sub<V|LDegenerateElements> eq W1;
 	W1Passed := W1*(Passage^(-1));
-	LHHcut1 := {l*(Passage^(-1)) : l in LHHcut1};
+	LDegenerateElements := {l*(Passage^(-1)) : l in LDegenerateElements};
 
 	stabcut1 := {};
 	stabcut2 := {};
 
 	if type eq 1 or type eq 2 then
-		stabcut1 := enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter);
-		stabcut2 := enumerateDegenerate1(d1,d2,dd1,dd2,d,K,Xs,Ys,HHcut1,side,savenewN1Sp,savenewN2Sp,W1Passed,Wter,Wbis);
+		stabcut1 := EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter);
+		stabcut2 := StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,savenewN1Sp,savenewN2Sp,W1Passed,Wter,Wbis);
 	else
-		stabcut1 := enumerateBasis(currentset,LHHcut1,HHcut2,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter);
+		stabcut1 := EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter);
 	end if;
 
 	TrueGenes2 := {Passage^(-1)*g*Passage : g in stabcut2};
@@ -838,15 +838,15 @@ function getHHcut(N1,N2,V1,V2,d,K,GG)
 		side := 2;
 	end if;
 	if (side eq 1 and #set1 ne #eset1) or (side eq 2 and #set2 ne #eset2) then
-		HHcut1 := [];
-		HHcut2 := Gens;
-		assert Seqset(HHcut1 cat HHcut2) eq HH;
-		return HHcut1,HHcut2,2;
+		DegenerateElements := [];
+		NotDegenerateElements := Gens;
+		assert Seqset(DegenerateElements cat NotDegenerateElements) eq HH;
+		return DegenerateElements,NotDegenerateElements,2;
 	end if;
-	HHcut1 := [Gens[i] : i in trueset];
-	HHcut2 := [Gens[i] : i in [1..#Gens]| not(i in trueset)];
-	assert Seqset(HHcut1 cat HHcut2) eq HH;
-	return HHcut1,HHcut2,side;
+	DegenerateElements := [Gens[i] : i in trueset];
+	NotDegenerateElements := [Gens[i] : i in [1..#Gens]| not(i in trueset)];
+	assert Seqset(DegenerateElements cat NotDegenerateElements) eq HH;
+	return DegenerateElements,NotDegenerateElements,side;
 end function;
 
 function getCanonicalMat(K,d,m,M)
