@@ -27,8 +27,6 @@ function MulField(K,n)
 	T := ElementToSequence(IrreduciblePolynomial(K,n));
 	R := PolynomialRing(K,2*n+1,"grevlex");
 	P := &+[T[i] * R.1^(i-1) : i in [1..n+1]];
-	print R;
-	print R!(P);
 	I := ideal<R|P>;
 	Q<q> := quo<R | I>;
 	Va := VectorSpace(K,n);
@@ -38,10 +36,6 @@ function MulField(K,n)
 	V := TensorProduct(Va,Va);
 	CC := [V![Evaluate(Coefficient(A*B,q,i),[1] cat ElementToSequence(u) cat ElementToSequence(v)):
 	u in BA, v in BA] : i in [0..n-1]];
-	for c in CC do
-		print "";
-		print Matrix(K,n,n,ElementToSequence(c));
-	end for;
 	GG := { Normalize(TensorProduct(a, b))
         : a in Va, b in Va | a ne 0 and b ne 0 };
 	T := sub<V|CC>;
@@ -52,8 +46,6 @@ end function;
 function GeneralPolMul(K,n,T)
 	R := PolynomialRing(K,2*n+1,"grevlex");
 	P := &+[T[i] * R.1^(i-1) : i in [1..n+1]];
-	print R;
-	print R!(P);
 	I := ideal<R|P>;
 	Q<q> := quo<R | I>;
 	Va := VectorSpace(K,n);
@@ -63,10 +55,6 @@ function GeneralPolMul(K,n,T)
 	V := TensorProduct(Va,Va);
 	CC := [V![Evaluate(Coefficient(A*B,q,i),[1] cat ElementToSequence(u) cat ElementToSequence(v)):
 	u in BA, v in BA] : i in [0..n-1]];
-	for c in CC do
-		print "";
-		print Matrix(K,n,n,ElementToSequence(c));
-	end for;
 	T := sub<V|CC>;
 	return T;
 end function;
@@ -92,10 +80,6 @@ function PolyMulMod(K, n)
   GG := { Normalize(TensorProduct(a, b))
         : a in Va, b in Vb | a ne 0 and b ne 0 };
 
- print [[ TensorProduct(CharacteristicVector(Va, {i+1}),
-                            CharacteristicVector(Vb, {j+1}))
-            : i in [k+1..n-1] | j ge 0 and j lt n where j := k-i+n ]
-        : k in [0..n-1] ];
   TT := [ &+[ TensorProduct(CharacteristicVector(Va, {i+1}),
                             CharacteristicVector(Vb, {j+1}))
             : i in [0..k] | j ge 0 and j lt n where j := k-i ]
@@ -157,8 +141,6 @@ function MatMul(K, m, n, l)
   mn := m*n;
   tt := Matrix(K,mn*n*l,mn*n*l,[<i+1,j+1,K!Coefficient(X^((i mod mn)*mn + i div mn),j)> : i in [0..mn*n*l-1], j in [0..mn*n*l-1]]);
   ttt:= GL(mn*n*l,K)!tt;
-  print T;
-  print T^ttt;
   if Dimension(Va) ne Dimension(Vb) then
   Gens  := { MkAut(    M, GLn!1, GLl!1) : M in Generators(GLm) } join
            { MkAut(GLm!1,     M, GLl!1) : M in Generators(GLn) } join
@@ -253,7 +235,6 @@ function KaraNWithOrbits(T, GG, Auts, r)
   SS     := {};
   ntests := 0;
   ExpandSubspaceWithOrbits(T, Auts, GG, GG, r-Dimension(T), r, ~SS, ~ntests);
-  print #SS;
   return &join(SS^Stabilizer(Auts,T)), ntests;
 end function;
 
