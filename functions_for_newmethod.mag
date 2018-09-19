@@ -257,7 +257,7 @@ function ReduceMat(M1,M2,d1,d2,d,K)
 		SwapRows(~MM1,j,list1[j]);
 		SwapRows(~MM2,j,list1[j]);
 	end for;
-	if d1 eq d then
+	if d1 eq d then //if d1 eq d then MM1 is diagonal
 		for j in [2..#list2] do
 			SwapRows(~MM2,j,list2[j]);
 		end for;
@@ -265,7 +265,7 @@ function ReduceMat(M1,M2,d1,d2,d,K)
 	MM2 := Transpose(EchelonForm(Transpose(MM2)));
 	return MM1,MM2,list1,list2;
 end function;
-function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter)
+function EnumerateBasis(currentset,DegenerateSpace,NotDegenerateElements,reducedN1,reducedN2,newd,d1,d2,d,K,tabs,SpaceColumnsRightMatrix)
 	mystabcut := {};
 	IR := Integers();
 	SG := SymmetricGroup(d);
@@ -275,11 +275,12 @@ function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,red
 	Va := VectorSpace(K,d);
 	V := TensorProduct(V1,V2);
 	PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)}>;
-	dd1 := Rank(redN1);
-	dd2 := Rank(redN2);
-	basis1 := {i : i in [1..newd] | redN1[i] in Basis(V1) and not(redN1[i] in {redN1[j] : j in [1..i-1]})};
-	basis2 := {i : i in [1..newd] | redN2[i] in Basis(V2) and not(redN2[i] in {redN2[j] : j in [1..i-1]})};
+	dd1 := Rank(reducedN1);
+	dd2 := Rank(reducedN2);
+	basis1 := {i : i in [1..newd] | reducedN1[i] in Basis(V1) and not(reducedN1[i] in {reducedN1[j] : j in [1..i-1]})};
+	basis2 := {i : i in [1..newd] | reducedN2[i] in Basis(V2) and not(reducedN2[i] in {reducedN2[j] : j in [1..i-1]})};
 	ind :=0;
+	print #DegenerateSpace,#NotDegenerateElements;
 	while currentset ne [0 : i in [1..newd]] do
 		t := Cputime();
 		ind +:=1;
@@ -287,7 +288,7 @@ function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,red
 		l2 := [];
 		f := {NotDegenerateElements[i] : i in currentset};
 		for s in f do
-			x,y := TensorToVectors(s*(Passage^(-1)),V1,V2,K);
+			x,y := TensorToVectors(s,V1,V2,K);
 			l1 cat:= [x[i] : i in [1..d1]];
 			l2 cat:= [y[i] : i in [1..d2]];
 		end for;
@@ -305,9 +306,9 @@ function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,red
 			end for;
 		end if;
 		savesaveN1 := tmpN1;
-		tmpredN1 := Submatrix(tmpN1,1,1,d,dd1);
-		tmpredN2 := Submatrix(tmpN2,1,1,d,dd2);
-		tab := ElementToSequence(tmpredN1);
+		tmpreducedN1 := Submatrix(tmpN1,1,1,d,dd1);
+		tmpreducedN2 := Submatrix(tmpN2,1,1,d,dd2);
+		tab := ElementToSequence(tmpreducedN1);
 		seq := [tab[k] : k in [dd1*dd1+1..#tab]];
 		u := [IR!(seq[k])*2^(k-1) : k in [1..#seq]];
 		perm := tabs[dd1][1];
@@ -318,6 +319,12 @@ function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,red
 		saveN1 := Transpose(perm)*saveN1;
 		saveN2 := Transpose(perm)*saveN2;
 		tmpN1,tmpN2 := ReduceMat(saveN1,saveN2,d1,d2,d,K);
+		print "perm";
+		print Transpose(perm);
+		print "saveN1";
+		print saveN1;
+		print "compare";
+		print savesaveN1,Transpose(EchelonForm(Transpose(tmpN1)*(perm^(-1))));
 		assert savesaveN1 eq Transpose(EchelonForm(Transpose(tmpN1)*(perm^(-1))));
 		tab := ElementToSequence(Submatrix(tmpN1,1,1,d,dd1));
 		seq := [tab[k] : k in [dd1*dd1+1..#tab]];
@@ -328,22 +335,22 @@ function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,red
 		end if;
 		assert perm eq Gd!1;
 		listofperms := {};
-		if tmpN1 eq redN1 then
+		if tmpN1 eq reducedN1 then
 			SS := Stabilizer(PermMat,sub<Va|Rows(Transpose(tmpN1))>);
 			WW := sub<Va|Rows(Transpose(saveN2))>;
 			SSWW := Stabilizer(SS,WW);
 			QQ := RightTransversal(SS,SSWW);
-			if not( WW2 in Orbit(SS,WW)) then
+			if not( SpaceColumnsRightMatrix in Orbit(SS,WW)) then
 				currentset := nextset(currentset,#NotDegenerateElements,newd,V,NotDegenerateElements);
 				continue;
 			end if;
-			tmplistofperms := {q : q in QQ | WW*(q) eq WW2};
+			tmplistofperms := {q : q in QQ | WW*(q) eq SpaceColumnsRightMatrix};
 			listofperms := {s*q : q in tmplistofperms,s in SSWW};
 			for t in listofperms do	
-				assert WW*t eq WW2;
+				assert WW*t eq SpaceColumnsRightMatrix;
 				assert t in SS;
 				assert Transpose(EchelonForm(Transpose(Transpose(t)*tmpN1))) eq tmpN1;
-				assert Transpose(EchelonForm(Transpose(Transpose(t)*saveN1))) eq redN1;
+				assert Transpose(EchelonForm(Transpose(Transpose(t)*saveN1))) eq reducedN1;
 				assert sub<Va|Rows(Transpose(saveN1))>*t eq sub<Va|Rows(Transpose(saveN1))>;
 			end for;
 		end if;
@@ -351,8 +358,8 @@ function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,red
 		listN2 := [Transpose(q)*saveN2 : q in listofperms];
 		for i in [1..#listofperms] do
 			a,b := ReduceMat(listN1[i],listN2[i],d1,d2,d,K);
-			assert a eq redN1;
-			assert b eq redN2;
+			assert a eq reducedN1;
+			assert b eq reducedN2;
 			tmpN1 := Matrix(K,dd1,d1,&cat[ElementToSequence(listN1[i][j]) : j in basis1]);
 			tmpN2 := Matrix(K,dd2,d2,&cat[ElementToSequence(listN2[i][j]) : j in basis2]);
 			tmptmpN1 := ScalarMatrix(K,d1,1);
@@ -360,16 +367,18 @@ function EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,red
 			InsertBlock(~tmptmpN1,tmpN1,1,1);
 			InsertBlock(~tmptmpN2,tmpN2,1,1);
 			newElt := TensorProduct(tmptmpN1,tmptmpN2);
-			if(#ReduceVectors(W1Passed,{l*newElt : l in LDegenerateElements}) eq 0) then
+			if(DegenerateSpace*newElt eq DegenerateSpace) then
 				Include(~mystabcut,newElt);
-				assert Wter*newElt eq Wter;
 			end if;
 		end for;
 		currentset := nextset(currentset,#NotDegenerateElements,newd,V,NotDegenerateElements);
 	end while;
 	return mystabcut;
 end function;
-function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,DegenerateElements,W1)
+function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,W1)
+//Input newN1 and newN2 dxd1 and dxd2 matrices
+//Output 2 elements of GL_d1 and GL_d2 mapping newN1 and newN2
+//on diagonal matrices
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
 	Va := VectorSpace(K,d);
@@ -382,39 +391,30 @@ function passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,DegenerateElement
 
 	Xs := [];
 	Ys := [];
-	LDegenerateElements := {};
-	tmpW1 := sub<V|0>;
 	savenewN1Sp := newN1Sp;
 	savenewN2Sp := newN2Sp;
-	for h in DegenerateElements do
-		tmp := tmpW1 + sub<V|h>;
-		if Dimension(tmp) gt Dimension(tmpW1) then
-			x,y := TensorToVectors(h,V1,V2,K);
-			if not(x in newN1Sp) then
-				newN1Sp +:= sub<V1|x>;
-				Xs cat:=[x];
-			end if;
-			if not(y in newN2Sp) then
-				newN2Sp +:= sub<V2|y>;
-				Ys cat:=[y];
-			end if;
-			tmpW1 := tmp;
-			LDegenerateElements join:={h};
+	BasisDegenerateElements := Seqset(Basis(W1));
+	for b in BasisDegenerateElements do
+		x,y := TensorToVectors(b,V1,V2,K);
+		if not(x in newN1Sp) then
+			newN1Sp +:= sub<V1|x>;
+			Xs cat:=[x];
 		end if;
-		if Dimension(tmp) eq Dimension(W1) then
-			break;
+		if not(y in newN2Sp) then
+			newN2Sp +:= sub<V2|y>;
+			Ys cat:=[y];
 		end if;
 	end for;
 	PASS1 := Matrix(K,d1,d1,&cat[ElementToSequence(newN1[i]) : i in basis1] cat &cat[ElementToSequence(x) : x in Xs]);
 	PASS2 := Matrix(K,d2,d2,&cat[ElementToSequence(newN2[i]) : i in basis2] cat &cat[ElementToSequence(y) : y in Ys]);
-	return PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LDegenerateElements;
+	return PASS1,PASS2,savenewN1Sp*(PASS1^(-1)),savenewN2Sp*(PASS2^(-1)),Xs,Ys,BasisDegenerateElements;
 end function;
 function canonicalFormStab(d1,d2,newd,d,K,newN1,newN2,tabs)
 	IR := Integers();
 	Va := VectorSpace(K,d);
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
-	redN1,redN2,list1,list2 := ReduceMat(newN1,newN2,d1,d2,d,K);
+	reducedN1,reducedN2,list1,list2 := ReduceMat(newN1,newN2,d1,d2,d,K);
 	for j in [2..#list1] do
 		SwapRows(~newN1,j,list1[j]);
 		SwapRows(~newN2,j,list1[j]);
@@ -425,41 +425,42 @@ function canonicalFormStab(d1,d2,newd,d,K,newN1,newN2,tabs)
 			SwapRows(~newN2,j,list2[j]);
 		end for;
 	end if;
-	dd1 := Rank(redN1);
-	dd2 := Rank(redN2);
-	tmpredN1 := Submatrix(redN1,1,1,d,dd1);
-	tmpredN2 := Submatrix(redN2,1,1,d,dd2);
-	tab := ElementToSequence(tmpredN1);
+	dd1 := Rank(reducedN1);
+	dd2 := Rank(reducedN2);
+	tmpreducedN1 := Submatrix(reducedN1,1,1,d,dd1);
+	tmpreducedN2 := Submatrix(reducedN2,1,1,d,dd2);
+	tab := ElementToSequence(tmpreducedN1);
 	seq := [tab[k] : k in [dd1*dd1+1..#tab]];
 	u := [IR!(seq[k])*2^(k-1) : k in [1..#seq]];
 	perm := tabs[dd1][1];
 	if #u ne 0 and &+u ne 0 and dd1 gt 1 then
 		perm := tabs[dd1][&+u];
 	end if;
-	redN1 := Transpose(perm)*redN1;
-	redN2 := Transpose(perm)*redN2;
+	reducedN1 := Transpose(perm)*reducedN1;
+	reducedN2 := Transpose(perm)*reducedN2;
 	newN1 := Transpose(perm)*newN1;
 	newN2 := Transpose(perm)*newN2;
-	redN1,redN2 := ReduceMat(redN1,redN2,d1,d2,d,K);
-	basis1 := {i : i in [1..newd] | redN1[i] in Basis(V1) and not(redN1[i] in {redN1[j] : j in [1..i-1]})};
-	basis2 := {i : i in [1..newd] | redN2[i] in Basis(V2) and not(redN2[i] in {redN2[j] : j in [1..i-1]})};
-	return basis1,basis2,redN1,redN2,newN1,newN2,perm;
+	reducedN1,reducedN2 := ReduceMat(reducedN1,reducedN2,d1,d2,d,K);
+	basis1 := {i : i in [1..newd] | reducedN1[i] in Basis(V1) and not(reducedN1[i] in {reducedN1[j] : j in [1..i-1]})};
+	basis2 := {i : i in [1..newd] | reducedN2[i] in Basis(V2) and not(reducedN2[i] in {reducedN2[j] : j in [1..i-1]})};
+	return basis1,basis2,reducedN1,reducedN2,newN1,newN2,perm;
 end function;
-function StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,savenewN1Sp,savenewN2Sp,W1Passed,Wter,Wbis)
+function StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,side,savenewN1Sp,savenewN2Sp,BasisDegenerateElements)
 //Compute additional generators stabilizing the degenerate space
 	stabcut2 := {};
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
 	Va := VectorSpace(K,d);
 	V := TensorProduct(V1,V2);
+	DegenerateSpace := VectorSpaceWithBasis(BasisDegenerateElements);
 	MAT1 := ScalarMatrix(K,d1,1);
 	MAT2 := ScalarMatrix(K,d2,1);
 	Gens1 := {};
 	Gens2 :={};
 	Xs := [];
 	Ys := [];
-	for h in W1Passed do
-		if h eq W1Passed!0 then
+	for h in DegenerateSpace do
+		if h eq DegenerateSpace!0 then
 			continue;
 		end if;
 		x,y := TensorToVectors(h,V1,V2,K);
@@ -474,7 +475,7 @@ function StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,sav
 	V2DegenerateElements := sub<V2|Ys>;
 	BB1 := Basis(V1DegenerateElements);
 	BB2 := Basis(V2DegenerateElements);
-	if #DegenerateElements ne 0 then
+	if #DegenerateSpace gt 1 then
 		if dd1 lt d1 then
 			Gld1 := GL(d1-dd1,K);
 			Gens1 := Generators(Gld1);
@@ -482,8 +483,6 @@ function StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,sav
 				for g in Gens1 do
 					tmpMAT1 := InsertBlock(MAT1,g,dd1+1,dd1+1);
 					Include(~stabcut2,TensorProduct(tmpMAT1,MAT2));
-					assert Wbis*TensorProduct(tmpMAT1,MAT2) eq Wbis;
-					assert Wter*TensorProduct(tmpMAT1,MAT2) eq Wter;
 				end for;
 			end if;
 			for i in [dd1+1..d1] do
@@ -494,8 +493,7 @@ function StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,sav
 						tmpMAT1[i][j] := elt[j];
 					end for;
 					Include(~stabcut2,TensorProduct(tmpMAT1,MAT2));
-					assert Wbis*TensorProduct(tmpMAT1,MAT2) eq Wbis;
-					assert W1Passed*TensorProduct(tmpMAT1,MAT2) eq W1Passed;
+					assert DegenerateSpace*TensorProduct(tmpMAT1,MAT2) eq DegenerateSpace;
 				end for;
 			end for;
 		end if;
@@ -506,7 +504,6 @@ function StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,sav
 				for g in Gens2 do
 					tmpMAT2 := InsertBlock(MAT2,g,dd2+1,dd2+1);
 					Include(~stabcut2,TensorProduct(MAT1,tmpMAT2));
-					assert Wbis*TensorProduct(MAT1,tmpMAT2) eq Wbis;
 				end for;
 			end if;
 			for i in [dd2+1..d2] do
@@ -517,8 +514,7 @@ function StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,sav
 						tmpMAT2[i][j] := elt[j];
 					end for;
 					Include(~stabcut2,TensorProduct(MAT1,tmpMAT2));
-					assert W1Passed*TensorProduct(MAT1,tmpMAT2) eq W1Passed;
-					assert Wbis*TensorProduct(MAT1,tmpMAT2) eq Wbis;
+					assert DegenerateSpace*TensorProduct(MAT1,tmpMAT2) eq DegenerateSpace;
 				end for;
 			end for;
 		end if;
@@ -532,9 +528,6 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 //N1 is a dxd1 matrix and N2 is a dxd2 matrix
 //K is a finite field
 //GG is the set rank one bilinear forms
-	IR := Integers();
-	SG := SymmetricGroup(d);
-	Gd := GL(d,K);
 	Va := VectorSpace(K,d);
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
@@ -546,9 +539,10 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 
 	Gens := Setseq(HH);
 	DegenerateElements,NotDegenerateElements,side,trueset,eset1,eset2,set1,set2,type := determineCut(Gens,d1,d2,K);
-	W2 := sub<V|NotDegenerateElements>;
-	W1 := sub<V|DegenerateElements>;
-	newd := Dimension(W2);
+	//side = 1 if left degenerate space, 2 otherwise
+	NotDegenerateSpace := sub<V|NotDegenerateElements>;
+	DegenerateSpace := sub<V|DegenerateElements>;
+	newd := Dimension(NotDegenerateSpace);
 	if #trueset eq #W-1 then
 		if side eq 2 then
 			SS := MatrixGroup<d1*d2,K|{TensorProduct(g,GL(d2,K)!1) : g in Generators(GL(d1,K))}>;
@@ -575,38 +569,34 @@ function StabilizeMySpace(N1,N2,K,d1,d2,d,GG,tabs)
 	newN1 := Matrix(K,d,d1,xs cat [K!0 : i in [1..(d-newd)*d1]]);
 	newN2 := Matrix(K,d,d2,ys cat [K!0 : i in [1..(d-newd)*d2]]);
 
-	basis1,basis2,redN1,redN2,newN1,newN2,perm := canonicalFormStab(d1,d2,newd,d,K,newN1,newN2,tabs);
-	dd1 := Rank(redN1);
-	dd2 := Rank(redN2);
-	WW2 := sub<Va|Rows(Transpose(redN2))>;
+	basis1,basis2,reducedN1,reducedN2,newN1,newN2,perm := canonicalFormStab(d1,d2,newd,d,K,newN1,newN2,tabs);
+	dd1 := Rank(reducedN1);
+	dd2 := Rank(reducedN2);
+	SpaceColumnsRightMatrix := sub<Va|Rows(Transpose(reducedN2))>;
 
-	PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,LDegenerateElements := passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,DegenerateElements,W1);
+	PASS1,PASS2,savenewN1Sp,savenewN2Sp,Xs,Ys,BasisDegenerateElements := passageMatrixStab(d1,d2,d,K,basis1,basis2,newN1,newN2,DegenerateSpace);
 
 	Passage := TensorProduct(PASS1,PASS2);
-	savenewN1Sp := savenewN1Sp*(PASS1^(-1));
-	savenewN2Sp := savenewN2Sp*(PASS2^(-1));
-	Wbis := W2*(Passage^(-1));
-	Wter := W*(Passage^(-1));
-	assert redN1*PASS1 eq newN1 and redN2*PASS2 eq newN2;
+	assert reducedN1*PASS1 eq newN1 and reducedN2*PASS2 eq newN2;
 	
-	assert sub<V|LDegenerateElements> eq W1;
-	W1Passed := W1*(Passage^(-1));
-	LDegenerateElements := {l*(Passage^(-1)) : l in LDegenerateElements};
+	assert sub<V|BasisDegenerateElements> eq DegenerateSpace;
+	NotDegenerateElementsInCanonicalBasis := [l*(Passage^(-1)) : l in NotDegenerateElements];
+	BasisDegenerateElementsInCanonicalBasis := [l*(Passage^(-1)) : l in BasisDegenerateElements];
+	DegenerateSpaceInCanonicalBasis := DegenerateSpace*Passage^(-1);
 
 	stabcut1 := {};
 	stabcut2 := {};
 
 	if type eq 1 or type eq 2 then
-		stabcut1 := EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter);
-		stabcut2 := StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,DegenerateElements,side,savenewN1Sp,savenewN2Sp,W1Passed,Wter,Wbis);
+		stabcut1 := EnumerateBasis(currentset,DegenerateSpaceInCanonicalBasis,NotDegenerateElementsInCanonicalBasis,reducedN1,reducedN2,newd,d1,d2,d,K,tabs,SpaceColumnsRightMatrix);
+		stabcut2 := StabDegenerateSpace(d1,d2,dd1,dd2,d,K,Xs,Ys,side,savenewN1Sp,savenewN2Sp,BasisDegenerateElementsInCanonicalBasis);
 	else
-		stabcut1 := EnumerateBasis(currentset,LDegenerateElements,NotDegenerateElements,redN1,redN2,newd,Passage,d1,d2,d,K,tabs,W1Passed,WW2,Wter);
+		stabcut1 := EnumerateBasis(currentset,DegenerateSpaceInCanonicalBasis,NotDegenerateElementsInCanonicalBasis,reducedN1,reducedN2,newd,d1,d2,d,K,tabs,SpaceColumnsRightMatrix);
 	end if;
 
-	TrueGenes2 := {Passage^(-1)*g*Passage : g in stabcut2};
-	TrueGenes := {Passage^(-1)*g*Passage : g in stabcut1} join TrueGenes2 ;
-	TrueMG := MatrixGroup<d1*d2,K|TrueGenes>;
-	Stab := TrueMG;
+	StabGeneratorsDegenerateSpace := {Passage^(-1)*g*Passage : g in stabcut2};
+	StabGenerators := {Passage^(-1)*g*Passage : g in stabcut1} join StabGeneratorsDegenerateSpace ;
+	Stab := MatrixGroup<d1*d2,K|StabGenerators>;
 	assert W^Stab eq {W};
 	return Stab;
 end function;
