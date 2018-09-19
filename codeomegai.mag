@@ -199,7 +199,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 		if d1 lt b and d2 lt b then
 			newN1 := Matrix(K,d,d1+1,(&cat[[N1[i][k] : k in [1..d1+1]] : i in [1..d-1]]) cat [ 0: i in [1..d1]] cat [1]);
 			newN2 := Matrix(K,d,d2+1,(&cat[[N2[i][k] : k in [1..d2+1]] : i in [1..d-1]]) cat [ 0: i in [1..d2]] cat [1]);
-			Include(~orbits,[mattolist(newN1,d,d1+1),mattolist(newN2,d,d2+1)]);
+			Include(~orbits,[MatToList(newN1,d,d1+1),MatToList(newN2,d,d2+1)]);
 		end if;
 
 
@@ -238,7 +238,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 				x,y := TensorToVectors(tensors[j],V1,V2,K);
 				NN1 := Matrix(K,d,Dimension(V1),l1 cat [x[i] : i in [1..Dimension(V1)]]);
 				NN2 := Matrix(K,d,Dimension(V2),l2 cat [y[i] : i in [1..Dimension(V2)]]);
-				Include(~orbits,[mattolist(NN1,d,Dimension(V1)),mattolist(NN2,d,Dimension(V2))]);
+				Include(~orbits,[MatToList(NN1,d,Dimension(V1)),MatToList(NN2,d,Dimension(V2))]);
 			end if;
 		end for;
 	//---------------------------------------------------------------------------------------------------------
@@ -274,7 +274,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 				x,y := TensorToVectors(tensors[j],V1,V2,K);
 				NN1 := Matrix(K,d,Dimension(V1),l1 cat [x[i] : i in [1..Dimension(V1)]]);
 				NN2 := Matrix(K,d,Dimension(V2),l2 cat [y[i] : i in [1..Dimension(V2)]]);
-				Include(~orbits,[mattolist(NN1,d,Dimension(V1)),mattolist(NN2,d,Dimension(V2))]);
+				Include(~orbits,[MatToList(NN1,d,Dimension(V1)),MatToList(NN2,d,Dimension(V2))]);
 			end if;
 		end for;
 
@@ -364,7 +364,7 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 	orbits := [];
 	newN1 := Matrix(K,d,d1+1,(&cat[[N1[i][k] : k in [1..d1+1]] : i in [1..d-1]]) cat [ 0: i in [1..d1]] cat [1]);
 	newN2 := Matrix(K,d,d2+1,(&cat[[N2[i][k] : k in [1..d2+1]] : i in [1..d-1]]) cat [ 0: i in [1..d2]] cat [1]);
-	Include(~orbits,[mattolist(newN1,d,d1+1),mattolist(newN2,d,d2+1)]);
+	Include(~orbits,[MatToList(newN1,d,d1+1),MatToList(newN2,d,d2+1)]);
 
 
 //One comp independent -------------------------------------------------------------------------------------
@@ -388,7 +388,7 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 			x,y := TensorToVectors(tensors[j],V1,V2,K);
 			NN1 := Matrix(K,d,d1+1,l1 cat [x[i] : i in [1..d1+1]]);
 			NN2 := Matrix(K,d,d2+1,l2 cat [y[i] : i in [1..d2+1]]);
-			Include(~orbits,[mattolist(NN1,d,d1+1),mattolist(NN2,d,d2+1)]);
+			Include(~orbits,[MatToList(NN1,d,d1+1),MatToList(NN2,d,d2+1)]);
 		end if;
 	end for;
 //---------------------------------------------------------------------------------------------------------
@@ -413,7 +413,7 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 			x,y := TensorToVectors(tensors[j],V1,V2,K);
 			NN1 := Matrix(K,d,d1+1,l1 cat [x[i] : i in [1..d1+1]]);
 			NN2 := Matrix(K,d,d2+1,l2 cat [y[i] : i in [1..d2+1]]);
-			Include(~orbits,[mattolist(NN1,d,d1+1),mattolist(NN2,d,d2+1)]);
+			Include(~orbits,[MatToList(NN1,d,d1+1),MatToList(NN2,d,d2+1)]);
 		end if;
 	end for;
 

@@ -27,7 +27,7 @@ function VecToMatrix(v,d,K)
 //Input a vector v and a dimension d, returns a dxd matrix obtained with v
 	return Matrix(K,d,d,ElementToSequence(v));
 end function;
-function mattolist(M,d1,d2)
+function MatToList(M,d1,d2)
 	res := &cat[[M[i][j] : j in [1..d2]] : i in [1..d1]];
 	return res;
 end function;
