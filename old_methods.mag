@@ -231,7 +231,7 @@ end function;
 
 /*****************************************************************************/
 
-function KaraNWithOrbits(T, GG, Auts, r)
+function KaraNWithOrbits(T, Auts, GG, r)
   SS     := {};
   ntests := 0;
   ExpandSubspaceWithOrbits(T, Auts, GG, GG, r-Dimension(T), r, ~SS, ~ntests);
