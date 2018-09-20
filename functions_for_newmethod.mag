@@ -280,7 +280,6 @@ function EnumerateBasis(currentset,DegenerateSpace,NotDegenerateElements,reduced
 	basis1 := {i : i in [1..newd] | reducedN1[i] in Basis(V1) and not(reducedN1[i] in {reducedN1[j] : j in [1..i-1]})};
 	basis2 := {i : i in [1..newd] | reducedN2[i] in Basis(V2) and not(reducedN2[i] in {reducedN2[j] : j in [1..i-1]})};
 	ind :=0;
-	print #DegenerateSpace,#NotDegenerateElements;
 	while currentset ne [0 : i in [1..newd]] do
 		t := Cputime();
 		ind +:=1;
@@ -319,12 +318,6 @@ function EnumerateBasis(currentset,DegenerateSpace,NotDegenerateElements,reduced
 		saveN1 := Transpose(perm)*saveN1;
 		saveN2 := Transpose(perm)*saveN2;
 		tmpN1,tmpN2 := ReduceMat(saveN1,saveN2,d1,d2,d,K);
-		print "perm";
-		print Transpose(perm);
-		print "saveN1";
-		print saveN1;
-		print "compare";
-		print savesaveN1,Transpose(EchelonForm(Transpose(tmpN1)*(perm^(-1))));
 		assert savesaveN1 eq Transpose(EchelonForm(Transpose(tmpN1)*(perm^(-1))));
 		tab := ElementToSequence(Submatrix(tmpN1,1,1,d,dd1));
 		seq := [tab[k] : k in [dd1*dd1+1..#tab]];

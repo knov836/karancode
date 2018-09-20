@@ -3,7 +3,7 @@
 //Step 1 : assuming that orb contains Omega_{i-1}, computeMatOrbsFile(orb,i,GF(2),"filesignaturei","fileorbiti")
 //produces two files filesignaturei and fileorbiti containing two arrays orb and sig
 //Step 2 : load "filesignaturei" and load "fileorbiti"
-//Step 3 : removeRedundantSpaceResolution(orb,sig,i,GF(2),"finalfileorbi") produces a file finalfileorbi
+//Step 3 : removeRedundantSpaceResolution(orb,sig,i,2,GF(2),"finalfileorbi") produces a file finalfileorbi
 //containing the array representing Omega_i
 ////////////////////////////////////////////////////////
 V1 := VectorSpace(GF(2),1);
@@ -985,7 +985,8 @@ function computetabs(d,b,B,SB,K)
 	end for;
 	return tabs;
 end function;
-procedure removeRedundantSpaceResolution(orbr,signature,d,b,K,filename)
+procedure removeRedundantSpaceResolution(orbr,signature,d,min,K,filename)
+//min = 2 generically
 	IR := Integers();
 	Isomorphism := AssociativeArray();
 
@@ -995,7 +996,7 @@ procedure removeRedundantSpaceResolution(orbr,signature,d,b,K,filename)
 	SM := SymmetricGroup(dim);
 	Gd := GL(dim,K);
 	Ide := ScalarMatrix(K,dim,1);
-	tabs := computetabs(d,b,d-1,d-b+1,K);
+	tabs := computetabs(d,min,d-1,d-min+1,K);
 
 	for i in [1..#signature] do
 		v := IsDefined(Isomorphism,signature[i]);

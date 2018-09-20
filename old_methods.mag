@@ -166,7 +166,7 @@ function ReduceVectors(W, HH)
   return Exclude({ Normalize(ReduceVector(W, h)) : h in HH }, W!0);
 end function;
 
-procedure ExpandSubspace(W, HH, GG, dr, r,~moy, ~SS, ~ntests)
+procedure ExpandSubspace(W, HH, GG, dr, r, ~SS, ~ntests)
   if dr eq 0 then
     ntests +:= 1;
     if Dimension(sub<W | { g : g in GG | g in W }>) eq r then
@@ -174,16 +174,10 @@ procedure ExpandSubspace(W, HH, GG, dr, r,~moy, ~SS, ~ntests)
     end if;
   elif dr gt 0 then
     HH := Setseq(ReduceVectors(W, HH));
-    ptests := ntests;
     for i in [1..#HH] do
       ExpandSubspace(W + sub<Generic(W) | HH[i]>, HH[i+1..#HH],
-                     GG, dr-1, r,~moy, ~SS, ~ntests);
+                     GG, dr-1, r,~SS, ~ntests);
     end for;
-    ttests :=ntests -ptests;
-    if dr eq 1 then
-        moy[1] +:= 1;
-        moy[2] +:= #HH;
-    end if;
   end if;
 end procedure;
 
@@ -207,7 +201,7 @@ procedure ExpandSubspaceWithOrbits(W, Auts, HH, GG, dr, r, ~SS, ~ntests)
   elif dr gt 0 then
     Auts := Stabilizer(Auts, W);
     if #Auts eq 1 then
-      ExpandSubspace(W, HH, GG, dr, r,~moy, ~SS, ~ntests);
+      ExpandSubspace(W, HH, GG, dr, r,~SS, ~ntests);
     else
       HH := ReduceVectors(W, HH);
       OO := Setseq(SplitIntoOrbits(Auts, W, HH));
@@ -224,9 +218,8 @@ end procedure;
 function KaraN(T, GG, r)
   SS     := {};
   ntests := 0;
-  moy := [0 : k in [1..10]];
   ExpandSubspace(T, GG, GG, r-Dimension(T), r, ~SS, ~ntests);
-  return SS, ntests,moy;
+  return SS, ntests;
 end function;
 
 /*****************************************************************************/

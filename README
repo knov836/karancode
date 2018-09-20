@@ -8,6 +8,8 @@ with the new method;
 iii/ the optimal formulas for various products over finite fields with old
 methods.
 
+It is based on the article in https://arxiv.org/abs/1705.07728.
+
 i/ The file codeomegai.mag accomplishes the i/. It computes files such as
 sofile6, containing
 	orb := [];
@@ -83,6 +85,11 @@ obtained by applying the function ShortProduct().
 
 iii/ The file old_methods.mag contains several functions to generate tuples
 (T,Auts,GG) corresponding to various bilinear maps.
+
+T is the matrix space obtained from the bilinear map given by the short
+product.
+Auts is the Stabilizer of T and GG is the set of rank-one bilinear forms.
+
 The functions KaraN and KaraNWithOrbits are two methods that can be used to
 compute optimal formulae for various bilinear maps.
 KaraN should be used as follows: KaraN(T,GG,r).
