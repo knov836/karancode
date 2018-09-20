@@ -356,7 +356,7 @@ procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
 	V1b := VectorSpace(K,d1);
 	V2b := VectorSpace(K,d2);
 	GGb := {TensorProduct(v,w) : v in V1b, w in V2b | v ne V1b!0 and w ne V2b!0};
-	SS := StabilizeMySpace(M1,M2,K,d1,d2,d-1,GGb,tabs);
+	SS := StabSpace(M1,M2,K,d1,d2,d-1,GGb,tabs);
 	g3 := StabiExtend(SS,d1,d2,Dimension(V1),Dimension(V2),Auts,K);
 	MG := MatrixGroup<(d1+1)*(d2+1),K|g1 join g2 join g3>;
 	Stab := MG;
