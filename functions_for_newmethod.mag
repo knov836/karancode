@@ -2,6 +2,15 @@ function ReduceVectors(W, HH)
   return Exclude({ Normalize(ReduceVector(W, h)) : h in HH }, W!0);
 end function;
 
+function SeqToInt(seq,IR)
+//Given a sequence of bit, returns the corresponding integer
+	return Seqint(ChangeUniverse(seq,IR),2);
+end function;
+function IntToSeq(n,j)
+//Transforms an integer into a sequence given by its binary decomposition
+	return Intseq(n,2) cat [ 0 : i in [1..2^j-Ceiling(Log(2,n))]];
+end function;
+
 function SplitIntoOrbits(Auts,HH)
 	OO := {};
 	while HH ne {} do
@@ -225,6 +234,7 @@ function ReduceMatSide(M1,M2,d1,d2,d,K,side)
 end function;
 
 function ReduceMat(M1,M2,d1,d2,d,K)
+//Input two matrices M1 M2 of size dxd1 and dxd2
 	list1 := [1];
 	list2 := [1];
 	Wx := VectorSpaceWithBasis([M1[i]: i in list1]);
@@ -263,9 +273,15 @@ function ReduceMat(M1,M2,d1,d2,d,K)
 		end for;
 	end if;
 	MM2 := Transpose(EchelonForm(Transpose(MM2)));
+//Output two matrices that are column echelon form of M1 and M2
+//and two lists that can be used to obtain the maximal number of rows in M1 or M2
+//forming a free family
 	return MM1,MM2,list1,list2;
 end function;
 function EnumerateBasis(currentset,DegenerateSpace,NotDegenerateElements,reducedN1,reducedN2,newd,d1,d2,d,K,tabs,SpaceColumnsRightMatrix)
+//Generate generators of a stabilizer by enumerating the bases of th espace given by the tensor product of the rows of reducedN1 and reducedN2.
+//DegenerateSpace is a degenerate space
+//NotDegenerateElements are elements that are not in DegenerateSpace
 	mystabcut := {};
 	IR := Integers();
 	SG := SymmetricGroup(d);
@@ -281,56 +297,52 @@ function EnumerateBasis(currentset,DegenerateSpace,NotDegenerateElements,reduced
 	basis2 := {i : i in [1..newd] | reducedN2[i] in Basis(V2) and not(reducedN2[i] in {reducedN2[j] : j in [1..i-1]})};
 	ind :=0;
 	while currentset ne [0 : i in [1..newd]] do
+	//currentset is a sequence of indices in NotDegenerateElements forming a free family
 		t := Cputime();
 		ind +:=1;
 		l1 := [];
 		l2 := [];
-		f := {NotDegenerateElements[i] : i in currentset};
-		for s in f do
+		freeFamilyNotDegenerate := {NotDegenerateElements[i] : i in currentset};
+		for s in freeFamilyNotDegenerate do
 			x,y := TensorToVectors(s,V1,V2,K);
 			l1 cat:= [x[i] : i in [1..d1]];
 			l2 cat:= [y[i] : i in [1..d2]];
 		end for;
-		saveN1 := Matrix(K,d,d1,l1 cat [0 : j in [1..(d-newd)*d1]]);
-		saveN2 := Matrix(K,d,d2,l2 cat [0 : j in [1..(d-newd)*d2]]);
-		tmpN1,tmpN2,list1,list2 := ReduceMat(saveN1,saveN2,d1,d2,d,K);
+		currentN1 := Matrix(K,d,d1,l1 cat [0 : j in [1..(d-newd)*d1]]);
+		currentN2 := Matrix(K,d,d2,l2 cat [0 : j in [1..(d-newd)*d2]]);
+		//We a obtain the couple of matrices representing the free family obtained with currenset
+		tmpN1,tmpN2,list1,list2 := ReduceMat(currentN1,currentN2,d1,d2,d,K);
 		for j in [2..#list1] do
-			SwapRows(~saveN1,j,list1[j]);
-			SwapRows(~saveN2,j,list1[j]);
+			SwapRows(~currentN1,j,list1[j]);
+			SwapRows(~currentN2,j,list1[j]);
 		end for;
 		if d1 eq d then
 			for j in [2..#list2] do
-				SwapRows(~saveN1,j,list2[j]);
-				SwapRows(~saveN2,j,list2[j]);
+				SwapRows(~currentN1,j,list2[j]);
+				SwapRows(~currentN2,j,list2[j]);
 			end for;
 		end if;
-		savesaveN1 := tmpN1;
-		tmpreducedN1 := Submatrix(tmpN1,1,1,d,dd1);
-		tmpreducedN2 := Submatrix(tmpN2,1,1,d,dd2);
-		tab := ElementToSequence(tmpreducedN1);
+		subtmpN1 := Submatrix(tmpN1,1,1,d,dd1);
+		subtmpN2 := Submatrix(tmpN2,1,1,d,dd2);
+		tab := ElementToSequence(subtmpN1);
 		seq := [tab[k] : k in [dd1*dd1+1..#tab]];
-		u := [IR!(seq[k])*2^(k-1) : k in [1..#seq]];
+		u := SeqToInt(seq,IR);
 		perm := tabs[dd1][1];
-		if #u ne 0 and &+u ne 0 and dd1 gt 1 then
-			perm := tabs[dd1][&+u];
+		if u ne 0 and dd1 gt 1 then
+			perm := tabs[dd1][u];
 		end if;
+		//perm is a permutation changing the order of the rows of the couple of matrices
+		//we use a canonical order defined by tabs
 		
-		saveN1 := Transpose(perm)*saveN1;
-		saveN2 := Transpose(perm)*saveN2;
-		tmpN1,tmpN2 := ReduceMat(saveN1,saveN2,d1,d2,d,K);
-		assert savesaveN1 eq Transpose(EchelonForm(Transpose(tmpN1)*(perm^(-1))));
-		tab := ElementToSequence(Submatrix(tmpN1,1,1,d,dd1));
-		seq := [tab[k] : k in [dd1*dd1+1..#tab]];
-		u := [2^(k-1)*IR!(seq[k]) : k in [1..#seq]];
-		perm := tabs[dd1][1];
-		if #u ne 0 and &+u ne 0 and dd1 gt 1 then
-			perm := tabs[dd1][&+u];
-		end if;
-		assert perm eq Gd!1;
+		currentN1 := Transpose(perm)*currentN1;
+		currentN2 := Transpose(perm)*currentN2;
+		tmpN1,tmpN2 := ReduceMat(currentN1,currentN2,d1,d2,d,K);
 		listofperms := {};
 		if tmpN1 eq reducedN1 then
+		//if tmpN1 ne reducedN1 then no automorphism can send the basis given by reducedN1 and reduceN2 on the basis
+		//given by currenset
 			SS := Stabilizer(PermMat,sub<Va|Rows(Transpose(tmpN1))>);
-			WW := sub<Va|Rows(Transpose(saveN2))>;
+			WW := sub<Va|Rows(Transpose(currentN2))>;
 			SSWW := Stabilizer(SS,WW);
 			QQ := RightTransversal(SS,SSWW);
 			if not( SpaceColumnsRightMatrix in Orbit(SS,WW)) then
@@ -339,20 +351,10 @@ function EnumerateBasis(currentset,DegenerateSpace,NotDegenerateElements,reduced
 			end if;
 			tmplistofperms := {q : q in QQ | WW*(q) eq SpaceColumnsRightMatrix};
 			listofperms := {s*q : q in tmplistofperms,s in SSWW};
-			for t in listofperms do	
-				assert WW*t eq SpaceColumnsRightMatrix;
-				assert t in SS;
-				assert Transpose(EchelonForm(Transpose(Transpose(t)*tmpN1))) eq tmpN1;
-				assert Transpose(EchelonForm(Transpose(Transpose(t)*saveN1))) eq reducedN1;
-				assert sub<Va|Rows(Transpose(saveN1))>*t eq sub<Va|Rows(Transpose(saveN1))>;
-			end for;
 		end if;
-		listN1 := [Transpose(q)*saveN1 : q in listofperms];
-		listN2 := [Transpose(q)*saveN2 : q in listofperms];
+		listN1 := [Transpose(q)*currentN1 : q in listofperms];
+		listN2 := [Transpose(q)*currentN2 : q in listofperms];
 		for i in [1..#listofperms] do
-			a,b := ReduceMat(listN1[i],listN2[i],d1,d2,d,K);
-			assert a eq reducedN1;
-			assert b eq reducedN2;
 			tmpN1 := Matrix(K,dd1,d1,&cat[ElementToSequence(listN1[i][j]) : j in basis1]);
 			tmpN2 := Matrix(K,dd2,d2,&cat[ElementToSequence(listN2[i][j]) : j in basis2]);
 			tmptmpN1 := ScalarMatrix(K,d1,1);
@@ -760,14 +762,6 @@ function ListOfOrbsWithStabs(Orbits,r,t,m,n,K,tabs,condition)
 		end if;
 	end for;
 	return Orbs,Stabs;
-end function;
-function SeqToInt(seq,IR)
-//Given a sequence of bit, returns the corresponding integer
-	return Seqint(ChangeUniverse(seq,IR),2);
-end function;
-function IntToSeq(n,j)
-//Transforms an integer into a sequence given by its binary decomposition
-	return Intseq(n,2) cat [ 0 : i in [1..2^j-Ceiling(Log(2,n))]];
 end function;
 
 function getMaxinds(tab)

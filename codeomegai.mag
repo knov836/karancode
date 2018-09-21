@@ -1,9 +1,9 @@
 /////////////////////////////////////////////////////////
 //Produces Omega_i inductively
-//Step 1 : assuming that orb contains Omega_{i-1}, computeMatOrbsFile(orb,i,GF(2),"filesignaturei","fileorbiti")
+//Step 1 : assuming that orb contains Omega_{i-1}, computeMatOrbsFile(orb,i,i,defaultcondition,GF(2),"filesignaturei","fileorbiti")
 //produces two files filesignaturei and fileorbiti containing two arrays orb and sig
 //Step 2 : load "filesignaturei" and load "fileorbiti"
-//Step 3 : removeRedundantSpaceResolution(orb,sig,i,2,GF(2),"finalfileorbi") produces a file finalfileorbi
+//Step 3 : removeRedundantSpaces(orb,sig,i,2,GF(2),"finalfileorbi") produces a file finalfileorbi
 //containing the array representing Omega_i
 ////////////////////////////////////////////////////////
 V1 := VectorSpace(GF(2),1);
@@ -11,78 +11,12 @@ V1 := VectorSpace(GF(2),1);
 
 load "functions_for_newmethod.mag";
 
-procedure computeSpElts(list,~matrices,u,i,r)
-	if r ne 0 then
-		for j in [i+1..#list] do
-			v := u + list[j];
-			Include(~matrices,v);
-			computeSpElts(list,~matrices,v,j,r-1);
-		end for;
-	end if;
-end procedure;
-
-function signature(M1,M2,K,d1,d2,d)
-	vecs := [TensorProduct(M1[i],M2[i]) : i in [1..d]];
-	matrices := [Matrix(K,d1,d2,[vecs[i][j] : j in [1..d1*d2]]) : i in [1..#vecs]];
-	ranks := [0 : i in [1..d]];
-	IR := Integers();
-	V1 := VectorSpace(K,d1);
-	V2 := VectorSpace(K,d2);
-	V := TensorProduct(V1,V2);
-	GG := {TensorProduct(u,v) : u in V1,v in V2 | u ne V1!0 and v ne V2!0};
-	W := sub<V| {V!t :  t in vecs}>;
-	HH := {g : g in GG | g in W};
-	HHVecx := [];
-	HHVecy := [];
-	for h in HH do
-		x,y := TensorToVectors(h,V1,V2,K);
-		HHVecx cat:= [x];
-		HHVecy cat:= [y];
-	end for;
-	tabXs := [0 : i in [1..d2+1]];
-	tabYs := [0 : i in [1..d1+1]];
-	list := {m : m in matrices};
-	for i in [1..d] do
-		computeSpElts(matrices,~list,matrices[i],i,d-1);
-	end for;
-	for m in list do
-		ranks[Rank(m)] +:=1;
-	end for;
-	V1 := VectorSpace(K,d1);
-	V2 := VectorSpace(K,d2);
-	annulX := [0 : i in [1..#V1]];
-	annulY := [0 : i in [1..#V2]];
-	for x in {v : v in V1 | v ne V1!0} do
-		l := {i : i in [1..d] | InnerProduct(M1[i],x) ne K!0};
-		tabXs[Dimension(sub<V2|{M2[j] : j in l}>)+1] +:=1;
-	end for;
-	for x in {v : v in V2 | v ne V2!0} do
-		l := {i : i in [1..d] | InnerProduct(M2[i],x) ne K!0};
-		tabYs[Dimension(sub<V1|{M1[j] : j in l}>)+1] +:=1;
-	end for;
-	ind := 1;
-	for v in {u : u in V1| u ne V1!0} do
-		annulX[ind] := #{h : h in HHVecx| InnerProduct(v,h) eq K!0};
-		ind +:=1;
-	end for;
-	ind := 1;
-	for v in {u : u in V2| u ne V2!0} do
-		annulY[ind] := #{h : h in HHVecy| InnerProduct(v,h) eq K!0};
-		ind +:=1;
-	end for;
-	annXv := Seqset(annulX);
-	annYv := Seqset(annulY);
-	SETX := [[x,#{i : i in [1..#annulX]|annulX[i] eq x}] : x in annXv];
-	SETY := [[x,#{i : i in [1..#annulY]|annulY[i] eq x}] : x in annYv];
-	ftri := func<s1,s2|s1[1]-s2[1]>;
-	Sort(~SETX,ftri);
-	Sort(~SETY,ftri);
-	SETX := &cat[s : s in SETX];
-	SETY := &cat[s : s in SETY];
-	sign := [Rank(M1),Rank(M2)] cat ranks cat tabXs cat tabYs cat SETX cat SETY;
-	return sign;
-end function;
-procedure addtosign(~sign,M1,M2,K,d1,d2,d,GG,HH,V1,V2,V,ranks)
+procedure addToSignature(~sign,M1,M2,K,d1,d2,d,GG,HH,V1,V2,V,ranks)
+//Given two matrices M1 and M2 representing a dimension-d matrix space V generated
+//by the tensor products of the rows of M1 and M2
+//outputs invariants of this matrix space, under the action of any automorphism
+//For example: the number of rank-one matrices in sigma(V) for any automorphism sigma
+//is constant
 	vecs := [TensorProduct(M1[i],M2[i]) : i in [1..d]];
 	IR := Integers();
 	HHVecx := [];
@@ -126,7 +60,7 @@ procedure addtosign(~sign,M1,M2,K,d1,d2,d,GG,HH,V1,V2,V,ranks)
 	sign := sign cat [[Rank(M1),Rank(M2)] cat ranks cat tabXs cat tabYs cat SETX cat SETY ]; //
 end procedure;
 
-procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
+procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,condition,~orbr,tabs)
 	N1 := Matrix(K,d-1,d1,&cat[[M1[i][k] : k in [1..d1]] : i in [1..d-1]]);
 	N2 := Matrix(K,d-1,d2,&cat[[M2[i][k] : k in [1..d2]] : i in [1..d-1]]);
 	M1:=N1;
@@ -157,14 +91,8 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 	VV := TensorProduct(Va,Vb);
 	W := sub<V | {TensorProduct(N1[i],N2[i]) : i in [1..d-1]}>;
 	WW := sub<VV | {TensorProduct(M1[i],M2[i]) : i in [1..d-1]}>;
-	SG := SymmetricGroup(b);
-	St :={PermutationMatrix(K,s) : s in Generators(SG)};
-	Sta := {TensorProduct(a,a) : a in St} ;
-	RRemove := #{w : w in WW |Rank(Matrix(K,d1,d2,ElementToSequence(w))) ge b};
-	if RRemove ne 0 then
-		AA := TensorProduct(GL(d1,GF(2)),GL(d2,GF(2)));
+	if condition(WW) then
 		HH := {g : g in GG | g in W};
-		Stab := Auts;
 		g1 := {}; g2 := {};
 		if d1 lt b then
 			gens1 := [[0 : i in [1..d1*(d1+1)]] cat [0 : i in [1..j-1]] cat [1] cat [0 : i in [j+1..d1+1]] : j in [1..d1]];
@@ -187,8 +115,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 		V1b := VectorSpace(K,d1);
 		V2b := VectorSpace(K,d2);
 		GGb := {TensorProduct(v,w) : v in V1b, w in V2b | v ne V1b!0 and w ne V2b!0};
-		SSt := MatrixGroup<b*b,K|Sta>;
-		SS := Stabilizer(SSt,WW);
+		SS := StabSpace(M1,M2,K,d1,d2,d-1,GGb,tabs);
 		g3 := StabiExtend(SS,d1,d2,Dimension(V1),Dimension(V2),Auts,K);
 		MG := MatrixGroup<Minimum(d1+1,b)*Minimum(b,d2+1),K|g1 join g2 join g3>;
 		Stab := MG;
@@ -324,167 +251,128 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs)
 				end if;
 			end for;
 			HH := Seqset(HH);
-			addtosign(~signature,N1,N2,K,d1,d2,d,Gens[d1][d2],HH,V1,V2,V,newranks);
+			addToSignature(~signature,N1,N2,K,d1,d2,d,Gens[d1][d2],HH,V1,V2,V,newranks);
 		end for;
 	end if;
 end procedure;
-procedure addtoorbMat(orbs,~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs)
-	t:= Cputime();
-	N1 := Matrix(K,d-1,d1+1,&cat[[M1[i][k] : k in [1..d1]] cat [0] : i in [1..d-1]]);
-	N2 := Matrix(K,d-1,d2+1,&cat[[M2[i][k] : k in [1..d2]] cat [0] : i in [1..d-1]]);
-	M1 := Matrix(K,d-1,d1,&cat[[M1[i][k] : k in [1..d1]] : i in [1..d-1]]);
-	M2 := Matrix(K,d-1,d2,&cat[[M2[i][k] : k in [1..d2]] : i in [1..d-1]]);
-	l1 := (&cat[[N1[i][k] : k in [1..d1+1]] : i in [1..d-1]]);
-	l2 := (&cat[[N2[i][k] : k in [1..d2+1]] : i in [1..d-1]]);
-	V1 := VectorSpace(K,d1+1);
-	V2 := VectorSpace(K,d2+1);
-	GG := {TensorProduct(v,w) : v in V1, w in V2 | v ne V1!0 and w ne V2!0};
-	V := TensorProduct(V1,V2);
-	VV := TensorProduct(VectorSpace(K,d1),VectorSpace(K,d2));
-	W := sub<V | {TensorProduct(N1[i],N2[i]) : i in [1..d-1]}>;
-	HH := {g : g in GG | g in W};
-	WW := sub<VV | {TensorProduct(M1[i],M2[i]) : i in [1..d-1]}>;
-	AA := TensorProduct(GL(d1,GF(2)),GL(d2,GF(2)));
-	Stab := Auts;
-	g1 := {}; g2 := {};
-	gens1 := [[0 : i in [1..d1*(d1+1)]] cat [0 : i in [1..j-1]] cat [1] cat [0 : i in [j+1..d1+1]] : j in [1..d1]];
-	Mat1 := [Matrix(K,d1+1,d1+1,l) : l in gens1];
-	g1 := {TensorProduct(M + GL(d1+1,K)!1,GL(d2+1,K)!1) : M in Mat1};
-	gens2 := [[0 : i in [1..d2*(d2+1)]] cat [0 : i in [1..j-1]] cat [1] cat [0 : i in [j+1..d2+1]] : j in [1..d2]];
-	Mat2 := [Matrix(K,d2+1,d2+1,l) : l in gens2];
-	g2 := {TensorProduct(GL(d1+1,K)!1,M + GL(d2+1,K)!1) : M in Mat2};
-	V1b := VectorSpace(K,d1);
-	V2b := VectorSpace(K,d2);
-	GGb := {TensorProduct(v,w) : v in V1b, w in V2b | v ne V1b!0 and w ne V2b!0};
-	SS := StabSpace(M1,M2,K,d1,d2,d-1,GGb,tabs);
-	g3 := StabiExtend(SS,d1,d2,Dimension(V1),Dimension(V2),Auts,K);
-	MG := MatrixGroup<(d1+1)*(d2+1),K|g1 join g2 join g3>;
-	Stab := MG;
-	assert W^Stab eq {W};
-	orbits := [];
-	newN1 := Matrix(K,d,d1+1,(&cat[[N1[i][k] : k in [1..d1+1]] : i in [1..d-1]]) cat [ 0: i in [1..d1]] cat [1]);
-	newN2 := Matrix(K,d,d2+1,(&cat[[N2[i][k] : k in [1..d2+1]] : i in [1..d-1]]) cat [ 0: i in [1..d2]] cat [1]);
-	Include(~orbits,[MatToList(newN1,d,d1+1),MatToList(newN2,d,d2+1)]);
 
 
-//One comp independent -------------------------------------------------------------------------------------
-
-	myset := {TensorProduct(v,V2!(newN2[d])) : v in V1 | v[d1+1] eq K!0 and v ne V1!0} join {TensorProduct(V1!(newN1[d]),v) : v in V2 | v[d2+1] eq K!0 and v ne V2!0};
-	listered := {};
-	remove := {};
-	for g in myset do
-		if ReduceVector(W,g) in listered then
-			Include(~remove,g);
-		else
-			Include(~listered,ReduceVector(W,g));
-		end if;
-	end for;
-	myset := myset diff remove;
-	
-	OO := Setseq(SplitIntoOrbits(Stab,myset));
-	tensors := [Random(OO[i]) : i in [1..#OO]];
-	for j in [1..#tensors] do
-		if not(tensors[j] in W) then
-			x,y := TensorToVectors(tensors[j],V1,V2,K);
-			NN1 := Matrix(K,d,d1+1,l1 cat [x[i] : i in [1..d1+1]]);
-			NN2 := Matrix(K,d,d2+1,l2 cat [y[i] : i in [1..d2+1]]);
-			Include(~orbits,[MatToList(NN1,d,d1+1),MatToList(NN2,d,d2+1)]);
-		end if;
-	end for;
-//---------------------------------------------------------------------------------------------------------
-
-// ZERO-----------------------------------------------------------------------------------------------------
-
-	myset := {TensorProduct(v,w) : v in V1,w in V2 | v[d1+1] eq K!0 and v ne V1!0 and w[d2+1] eq K!0 and w ne V2!0};
-	listered := {};
-	remove := {};
-	for g in myset do
-		if ReduceVector(W,g) in listered then
-			Include(~remove,g);
-		else
-			Include(~listered,ReduceVector(W,g));
-		end if;
-	end for;
-	myset := myset diff remove;
-	OO := Setseq(SplitIntoOrbits(Stab,myset));
-	tensors := [Random(OO[i]) : i in [1..#OO]];
-	for j in [1..#tensors] do
-		if not(tensors[j] in W) then
-			x,y := TensorToVectors(tensors[j],V1,V2,K);
-			NN1 := Matrix(K,d,d1+1,l1 cat [x[i] : i in [1..d1+1]]);
-			NN2 := Matrix(K,d,d2+1,l2 cat [y[i] : i in [1..d2+1]]);
-			Include(~orbits,[MatToList(NN1,d,d1+1),MatToList(NN2,d,d2+1)]);
-		end if;
-	end for;
-
-//---------------------------------------------------------------------------------------------------------
-	IR := Integers();
-	ranks := [0:i in [1..d]];
-	MATrices := [Matrix(K,d1+1,d2+1,ElementToSequence(w)) : w in W];
-	RankOfMATrices := [Rank(MATrices[j]) : j in [1..#MATrices]];
-	for M in MATrices do
-		rr := Rank(M);
-		if rr ne 0 then
-			ranks[rr] +:=1;
-		end if;
-	end for;
-	V1s := [VectorSpace(K,j) : j in [1..d1+1]];
-	V2s := [VectorSpace(K,j) : j in [1..d2+1]];
-	Gens := AssociativeArray();
-	for j in [1..d1+1] do
-		Gens[j] := AssociativeArray();
-		for k in [1..d2+1] do
-			Gens[j][k] := {TensorProduct(v,w) : v in V1s[j], w in V2s[k] | v ne V1s[j]!0 and w ne V2s[k]!0};
-		end for;
-	end for;
-	LRankOne := [MATrices[j] : j in [1..#MATrices] | RankOfMATrices[j] eq 1];
-	for o in orbits do
-		newranks := ranks;
-		o1 := IR!((#(o[1]))/d);
-		o2 := IR!((#(o[2]))/d);
-		NN1 := Matrix(K,d,o1,o[1]);
-		NN2 := Matrix(K,d,o2,o[2]);
-		d1 := Rank(NN1);
-		d2 := Rank(NN2);
-		N1 := Matrix(K,d,d1,&cat[[NN1[i][j] : j in [1..d1]] : i in [1..d]]);
-		N2 := Matrix(K,d,d2,&cat[[NN2[i][j] : j in [1..d2]] : i in [1..d]]);
-		orbr cat:= [o];
-		newMAT := Matrix(K,d1,d2,ElementToSequence(TensorProduct(N1[d],N2[d])));
-		V1 := V1s[d1];
-		V2 := V2s[d2];
-		V := TensorProduct(V1,V2);
-		HH := [V!ElementToSequence(Submatrix(M,1,1,d1,d2)) : M in LRankOne];
-		for j in [1..#MATrices] do
-			M := Submatrix(MATrices[j],1,1,d1,d2);
-			rr := Rank(newMAT+M);
-			newranks[rr] +:=1;
-			if rr eq 1 then
-				HH cat:=[V!ElementToSequence(newMAT+M)];
-			end if;
-		end for;
-		HH := Seqset(HH);
-		addtosign(~signature,N1,N2,K,d1,d2,d,Gens[d1][d2],HH,V1,V2,V,newranks);
-	end for;
-end procedure;
-
-function listofperms(M1,M2,d1,d2,d,K)
-	SG := SymmetricGroup(d);
-	l1 := [M1];
-	l2 := [M2];
-	for s in SG do
-		P := PermutationMatrix(K,s);
-		NN1 := P*M1;
-		NN2 := P*M2;
-		MM1,MM2 := ReduceMatOneSide(NN1,NN2,d1,d2,d,K);
-		if #{i : i in [1..#l1] | MM1 eq l1[i] and MM2 eq l2[i]} ne 0 then
-			continue;
-		end if;
-		l1 cat:=[MM1];
-		l2 cat:=[MM2];
-	end for;
-	return l1,l2;
+function defaultcondition(W)
+	return true;
 end function;
 
+procedure computeMatOrbsFile(orbit,d,bound,condition,K,sigfile,orbfile)
+//bound is the bound on the parameters d1 and d2 of the couples of matrices that are obtained
+//by default, bound should be set to d
+//condition is a condition selecting a subset of orbit (for example the vector spaces containing an element of rank 2)
+//By default, condition=defaultcondition
+	orbr := [];
+	Va := VectorSpace(K,d);
+	IR := Integers();
+	signature :=[];
+	tabs := getCanonicalMat(K,d-1,2,d-1);
+	PrintFile(sigfile,"sig := [];");
+	PrintFile(orbfile,"orb := [];");
+	for i in [1..#orbit] do
+		o1 := (#(orbit[i][1]))/(d-1);
+		o2 := (#(orbit[i][2]))/(d-1);
+		M1 := Matrix(K,d-1,IR!o1,orbit[i][1]);
+		M2 := Matrix(K,d-1,IR!o2,orbit[i][2]);
+		d1 := Rank(M1);
+		d2 := Rank(M2);
+		if d1 gt bound or d2 gt bound then
+			continue;
+		end if;
+		Auts := TensorProduct(GL(d1+1,K),GL(d2+1,K));
+		addtoorbMatBounded(orbit[1..i-1],~signature,M1,M2,Auts,K,d1,d2,d,bound,condition,~orbr,tabs);
+		if i mod 100 eq 0 then
+			PrintFile(sigfile,"sig cat:=");
+			PrintFile(sigfile,signature);
+			PrintFile(sigfile,";");
+			PrintFile(orbfile,"orb cat:=");
+			PrintFile(orbfile,orbr);
+			PrintFile(orbfile,";");
+			signature := [];
+			orbr := [];
+		end if;
+	end for;
+	if #orbit mod 100 ne 0 then
+		PrintFile(sigfile,"sig cat:=");
+		PrintFile(sigfile,signature);
+		PrintFile(sigfile,";");
+		PrintFile(orbfile,"orb cat:=");
+		PrintFile(orbfile,orbr);
+		PrintFile(orbfile,";");
+	end if;
+end procedure;
+
+function computetabs(d,b,B,SB,K)
+//SB: maximal dimension of a degenerate Space
+	IR := Integers();
+	Isomorphism := AssociativeArray();
+
+	tabs := AssociativeArray();
+	dim := d;
+	Va := VectorSpace(K,dim);
+	SM := SymmetricGroup(dim);
+	Gd := GL(dim,K);
+	Ide := ScalarMatrix(K,dim,1);
+	for ss in [0..SB] do
+		SG := SM;
+		PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)}>;
+		if ss gt 0 then
+			SG := Stabilizer(SM,{1..ss});
+			MatAc := GL(ss,K);
+			GensMatAc := Setseq(Generators(MatAc));
+			ExtGensMatAc := [Ide : k in [1..#GensMatAc]];
+			for k in [1..#GensMatAc] do
+				InsertBlock(~ExtGensMatAc[k],GensMatAc[k],1,1);
+			end for;
+			PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)} join Seqset(ExtGensMatAc)>;
+		end if;
+		tabstmp := [[Gd!1] : k in [1..Maximum({1,b-1,ss-1})]] cat [[Gd!1 : k in [1..2^(j*(dim-j))]] : j in [Maximum({b,ss})..dim-1]] cat [[Gd!1]];
+		es := [ElementToSequence(ScalarMatrix(K,j,1)) : j in [2..dim-1]];
+		for l in [Maximum({b,ss,2})..B] do
+			for k in [1..2^(l*(dim-l))-1] do
+				if (tabstmp[l][k] ne Gd!1) then
+					continue;
+				end if;
+				tmpseq := IntToSeq(k,Ceiling(Log(2,dim*dim)));
+				seq := [tmpseq[j] : j in [1..l*(dim-l)]];
+				assert SeqToInt(seq,IR) eq k;
+				t1 := es[l-1] cat seq;
+				N1 := Transpose(Matrix(K,dim,l,t1));
+				W := sub<Va|{x : x in Rows(N1)}>;
+				SS := Stabilizer(PermMat,W);
+				QQ := RightTransversal(PermMat,SS);
+				for q in QQ do
+					V := W^q;
+					L1 := BasisMatrix(V);
+					E1 := ElementToSequence(Transpose(L1));
+					if #{E1[j] : j in [1..l*l] | E1[j] ne es[l-1][j]} ne 0 then
+						continue;
+					end if;
+					u1 := [IR!(E1[j])*2^(j-l*l-1) : j in [l*l+1..#E1]];
+					U := &+u1;
+					assert U ge k;
+					if U eq 0 then
+						break;
+					end if;
+					tabstmp[l][U] := q^(-1);
+					tmpseq := IntToSeq(U,Ceiling(Log(2,dim*dim)));
+					seq := [tmpseq[j] : j in [1..l*(dim-l)]];
+					N := EchelonForm(Transpose(Matrix(K,dim,l,es[l-1] cat seq)));
+					Vb := sub<Va|{x : x in Rows(N^tabstmp[l][U])}>;
+					assert Vb eq W;
+					assert EchelonForm(N^tabstmp[l][U]) eq N1;
+				end for;
+				tabstmp[l][k] := Gd!1;
+			end for;
+		end for;
+		tabs[ss]:=tabstmp;
+	end for;
+	return tabs;
+end function;
 
 function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 	IR := Integers();
@@ -670,67 +558,6 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 	return false,listofmat1,listofmat2;
 end function;
 
-function listofreductions(M1,M2,K,d1,d2,d,GG)
-	SG := SymmetricGroup(d);
-	V1 := VectorSpace(K,d1);
-	V2 := VectorSpace(K,d2);
-	V := TensorProduct(V1,V2);
-	W := sub<V|{TensorProduct(M1[i],M2[i]) : i in [1..d]}>;
-	t := Cputime();
-	HH := {g: g in GG | g in W};
-	t := Cputime();
-	F := {s : s in Subsets(HH,d) | Dimension(sub<V|s>) eq d};
-	listofmat1 := [];
-	listofmat2 := [];
-	res := {1};
-	t := Cputime();
-	for f in F do
-		l1 := [];
-		l2 := [];
-		for s in f do
-			x,y := TensorToVectors(s,V1,V2,K);
-			l1 cat:= [x[i] : i in [1..d1]];
-			l2 cat:= [y[i] : i in [1..d2]];
-		end for;
-		tmpN1 := Matrix(K,d,d1,l1);
-		tmpN2 := Matrix(K,d,d2,l2);
-		tmpN1,tmpN2 := ReduceMat(tmpN1,tmpN2,d1,d2,d,K);
-		if #{i : i in [1..#listofmat1] | tmpN1 eq listofmat1[i] and tmpN2 eq listofmat2[i]} ne 0 then
-			continue;
-		end if;
-		for s in SG do
-			P := PermutationMatrix(K,s);
-			NN1 := P*tmpN1;
-			NN2 := P*tmpN2;
-			MM1,MM2 := ReduceMat(NN1,NN2,d1,d2,d,K);
-			listofmat1 cat:=[MM1];
-			listofmat2 cat:=[MM2];
-		end for;
-	end for;
-	return listofmat1,listofmat2;
-end function;
-
-function listtomat(l1,l2,K,d)
-	IR := Integers();
-	o1 := IR!((#(l1))/d);
-	o2 := IR!((#(l2))/d);
-	NN1 := Matrix(K,d,o1,l1);
-	NN2 := Matrix(K,d,o2,l2);
-	d1 := Rank(NN1);
-	d2 := Rank(NN2);
-	N1 := Matrix(K,d,d1,&cat[[NN1[i][j] : j in [1..d1]] : i in [1..d]]);
-	N2 := Matrix(K,d,d2,&cat[[NN2[i][j] : j in [1..d2]] : i in [1..d]]);
-	V1 := VectorSpace(K,d1);
-	V2 := VectorSpace(K,d2);
-	GG := {TensorProduct(v,w) : v in V1,w in V2 | v ne V1!0 and w ne V2!0};
-	V := TensorProduct(V1,V2);
-	W := sub<V|{TensorProduct(N1[i],N2[i]) : i in [1..d]}>;
-	HH := {g: g in GG | g in W};
-	F := {s : s in Subsets(HH,d) | Dimension(sub<V|s>) eq d};
-	return N1,N2;
-end function;
-
-
 function computequotientofmatResolution(list,K,d,sig,tabs)
 	IR := Integers();
 	res := {};
@@ -841,85 +668,9 @@ function computequotientofmatResolution(list,K,d,sig,tabs)
 	return res;
 end function;
 
-procedure computeMatOrbsFile(orbit,d,K,sigfile,orbfile)
-	orbr := [];
-	Va := VectorSpace(K,d);
-	IR := Integers();
-	signature :=[];
-	tabs := getCanonicalMat(K,d-1,2,d-1);
-	PrintFile(sigfile,"sig := [];");
-	PrintFile(orbfile,"orb := [];");
-	for i in [1..#orbit] do
-		o1 := (#(orbit[i][1]))/(d-1);
-		o2 := (#(orbit[i][2]))/(d-1);
-		M1 := Matrix(K,d-1,IR!o1,orbit[i][1]);
-		M2 := Matrix(K,d-1,IR!o2,orbit[i][2]);
-		d1 := Rank(M1);
-		d2 := Rank(M2);
-		Auts := TensorProduct(GL(d1+1,K),GL(d2+1,K));
-		addtoorbMat(orbit[1..i-1],~signature,M1,M2,Auts,K,d1,d2,d,~orbr,tabs);
-		if i mod 100 eq 0 then
-			PrintFile(sigfile,"sig cat:=");
-			PrintFile(sigfile,signature);
-			PrintFile(sigfile,";");
-			PrintFile(orbfile,"orb cat:=");
-			PrintFile(orbfile,orbr);
-			PrintFile(orbfile,";");
-			signature := [];
-			orbr := [];
-		end if;
-	end for;
-	if #orbit mod 100 ne 0 then
-		PrintFile(sigfile,"sig cat:=");
-		PrintFile(sigfile,signature);
-		PrintFile(sigfile,";");
-		PrintFile(orbfile,"orb cat:=");
-		PrintFile(orbfile,orbr);
-		PrintFile(orbfile,";");
-	end if;
-end procedure;
-orbit33 := [[&cat[ElementToSequence(a) : a in Basis(VectorSpace(GF(2),9))],&cat[ElementToSequence(a) : a in Basis(VectorSpace(GF(2),9))]]];
-procedure computeMatOrbsFileBounded(orbit,d,K,b,sigfile,orbfile,tabs)
-	orbr := [];
-	Va := VectorSpace(K,d);
-	IR := Integers();
-	signature :=[];
-	PrintFile(sigfile,"sig := [];");
-	PrintFile(orbfile,"orb := [];");
-	for i in [1..#orbit] do
-		o1 := (#(orbit[i][1]))/(d-1);
-		o2 := (#(orbit[i][2]))/(d-1);
-		M1 := Matrix(K,d-1,IR!o1,orbit[i][1]);
-		M2 := Matrix(K,d-1,IR!o2,orbit[i][2]);
-		d1 := Rank(M1);
-		d2 := Rank(M2);
-		if d1 gt b or d2 gt b then
-			continue;
-		end if;
-		Auts := TensorProduct(GL(d1+1,K),GL(d2+1,K));
-		addtoorbMatBounded(orbit[1..i-1],~signature,M1,M2,Auts,K,d1,d2,d,b,~orbr,tabs);
-		if i mod 100 eq 0 then
-			PrintFile(sigfile,"sig cat:=");
-			PrintFile(sigfile,signature);
-			PrintFile(sigfile,";");
-			PrintFile(orbfile,"orb cat:=");
-			PrintFile(orbfile,orbr);
-			PrintFile(orbfile,";");
-			signature := [];
-			orbr := [];
-		end if;
-	end for;
-	if #orbit mod 100 ne 0 then
-		PrintFile(sigfile,"sig cat:=");
-		PrintFile(sigfile,signature);
-		PrintFile(sigfile,";");
-		PrintFile(orbfile,"orb cat:=");
-		PrintFile(orbfile,orbr);
-		PrintFile(orbfile,";");
-	end if;
-end procedure;
 
-function computetabs(d,b,B,SB,K)
+procedure removeRedundantSpaces(orbr,signature,d,bound,K,filename)
+//bound = 2 for basic use
 	IR := Integers();
 	Isomorphism := AssociativeArray();
 
@@ -929,74 +680,7 @@ function computetabs(d,b,B,SB,K)
 	SM := SymmetricGroup(dim);
 	Gd := GL(dim,K);
 	Ide := ScalarMatrix(K,dim,1);
-	for ss in [0..SB] do
-		SG := SM;
-		PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)}>;
-		if ss gt 0 then
-			SG := Stabilizer(SM,{1..ss});
-			MatAc := GL(ss,K);
-			GensMatAc := Setseq(Generators(MatAc));
-			ExtGensMatAc := [Ide : k in [1..#GensMatAc]];
-			for k in [1..#GensMatAc] do
-				InsertBlock(~ExtGensMatAc[k],GensMatAc[k],1,1);
-			end for;
-			PermMat :=sub<Gd | {PermutationMatrix(K,s) : s in Generators(SG)} join Seqset(ExtGensMatAc)>;
-		end if;
-		tabstmp := [[Gd!1] : k in [1..Maximum({1,b-1,ss-1})]] cat [[Gd!1 : k in [1..2^(j*(dim-j))]] : j in [Maximum({b,ss})..dim-1]] cat [[Gd!1]];
-		es := [ElementToSequence(ScalarMatrix(K,j,1)) : j in [2..dim-1]];
-		for l in [Maximum({b,ss,2})..B] do
-			for k in [1..2^(l*(dim-l))-1] do
-				if (tabstmp[l][k] ne Gd!1) then
-					continue;
-				end if;
-				tmpseq := IntToSeq(k,Ceiling(Log(2,dim*dim)));
-				seq := [tmpseq[j] : j in [1..l*(dim-l)]];
-				assert SeqToInt(seq,IR) eq k;
-				t1 := es[l-1] cat seq;
-				N1 := Transpose(Matrix(K,dim,l,t1));
-				W := sub<Va|{x : x in Rows(N1)}>;
-				SS := Stabilizer(PermMat,W);
-				QQ := RightTransversal(PermMat,SS);
-				for q in QQ do
-					V := W^q;
-					L1 := BasisMatrix(V);
-					E1 := ElementToSequence(Transpose(L1));
-					if #{E1[j] : j in [1..l*l] | E1[j] ne es[l-1][j]} ne 0 then
-						continue;
-					end if;
-					u1 := [IR!(E1[j])*2^(j-l*l-1) : j in [l*l+1..#E1]];
-					U := &+u1;
-					assert U ge k;
-					if U eq 0 then
-						break;
-					end if;
-					tabstmp[l][U] := q^(-1);
-					tmpseq := IntToSeq(U,Ceiling(Log(2,dim*dim)));
-					seq := [tmpseq[j] : j in [1..l*(dim-l)]];
-					N := EchelonForm(Transpose(Matrix(K,dim,l,es[l-1] cat seq)));
-					Vb := sub<Va|{x : x in Rows(N^tabstmp[l][U])}>;
-					assert Vb eq W;
-					assert EchelonForm(N^tabstmp[l][U]) eq N1;
-				end for;
-				tabstmp[l][k] := Gd!1;
-			end for;
-		end for;
-		tabs[ss]:=tabstmp;
-	end for;
-	return tabs;
-end function;
-procedure removeRedundantSpaceResolution(orbr,signature,d,min,K,filename)
-//min = 2 generically
-	IR := Integers();
-	Isomorphism := AssociativeArray();
-
-	tabs := AssociativeArray();
-	dim := d;
-	Va := VectorSpace(K,dim);
-	SM := SymmetricGroup(dim);
-	Gd := GL(dim,K);
-	Ide := ScalarMatrix(K,dim,1);
-	tabs := computetabs(d,min,d-1,d-min+1,K);
+	tabs := computetabs(d,bound,d-1,d-bound+1,K);
 
 	for i in [1..#signature] do
 		v := IsDefined(Isomorphism,signature[i]);
