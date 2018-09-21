@@ -1,0 +1,51 @@
+Omega1:=[[[1],[1]]];
+t := Cputime();
+System("rm -f /tmp/toto");
+System("rm -f /tmp/tata");
+load "codeomegai.mag";
+computeMatOrbsFile(Omega1,2,2,defaultcondition,GF(2),"/tmp/toto", "/tmp/tata");
+load "/tmp/toto";
+load "/tmp/tata";
+removeRedundantSpaces(orb,sig,2,2,GF(2),"/tmp/omega2");
+
+System("rm -f /tmp/toto");
+System("rm -f /tmp/tata");
+load "/tmp/omega2";
+computeMatOrbsFile(orb,3,3,defaultcondition,GF(2),"/tmp/toto", "/tmp/tata");
+load "/tmp/toto";
+load "/tmp/tata";
+removeRedundantSpaces(orb,sig,3,2,GF(2),"/tmp/omega3");
+
+System("rm -f /tmp/toto");
+System("rm -f /tmp/tata");
+load "/tmp/omega3";
+computeMatOrbsFile(orb,4,4,defaultcondition,GF(2),"/tmp/toto", "/tmp/tata");
+load "/tmp/toto";
+load "/tmp/tata";
+removeRedundantSpaces(orb,sig,4,2,GF(2),"/tmp/omega4");
+
+System("rm -f /tmp/toto");
+System("rm -f /tmp/tata");
+load "/tmp/omega4";
+computeMatOrbsFile(orb,5,5,defaultcondition,GF(2),"/tmp/toto", "/tmp/tata");
+load "/tmp/toto";
+load "/tmp/tata";
+removeRedundantSpaces(orb,sig,5,2,GF(2),"/tmp/omega5");
+
+System("rm -f /tmp/toto");
+System("rm -f /tmp/tata");
+load "/tmp/omega5";
+t := Cputime();
+computeMatOrbsFile(orb,6,6,defaultcondition,GF(2),"/tmp/toto", "/tmp/tata");
+load "/tmp/toto";
+load "/tmp/tata";
+removeRedundantSpaces(orb,sig,6,2,GF(2),"/tmp/omega6");
+print Cputime(t);
+
+System("rm -f /tmp/toto");
+System("rm -f /tmp/tata");
+load "/tmp/omega6";
+//computeMatOrbsFile(orb,7,7,defaultcondition,GF(2),"/tmp/toto", "/tmp/tata");
+//load "/tmp/toto";
+//load "/tmp/tata";
+//removeRedundantSpaces(orb,sig,7,2,GF(2),"/tmp/omega7");

@@ -1,0 +1,11 @@
+load "old_methods.mag";
+T,Auts,GG := ShortProduct(GF(2),4);
+SS,n := KaraN(T,GG,6);
+SS,n := KaraNWithOrbits(T,Auts,GG,6);
+clear;
+
+load "shortproduct_formulas.mag";
+load "sofile6";
+T,Auts,GG := ShortProduct(GF(2),4);
+FP := SolveShortProdModCaseSelect(T,Auts,GG,8,orb);
+res := Step2(FP,T,Auts,GG,8);
