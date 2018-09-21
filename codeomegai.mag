@@ -127,10 +127,12 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,condition,~o
 			newN1 := Matrix(K,d,d1+1,(&cat[[N1[i][k] : k in [1..d1+1]] : i in [1..d-1]]) cat [ 0: i in [1..d1]] cat [1]);
 			newN2 := Matrix(K,d,d2+1,(&cat[[N2[i][k] : k in [1..d2+1]] : i in [1..d-1]]) cat [ 0: i in [1..d2]] cat [1]);
 			Include(~orbits,[MatToList(newN1,d,d1+1),MatToList(newN2,d,d2+1)]);
+			//we add to the matrix space the matrix with a non zero element in the coordinate (d1+1,d2+1)
 		end if;
 
 
 	//One comp independent -------------------------------------------------------------------------------------
+	//We add to the matrix space matrices having a non zero element on the d1+1-th row or the d2+1-th column
 
 		myset :={};
 		if d2 lt b then
@@ -171,6 +173,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,condition,~o
 	//---------------------------------------------------------------------------------------------------------
 
 	// ZERO-----------------------------------------------------------------------------------------------------
+	//We add matrices whose coordinates on the d1+1-th row and the d2+1-th column are zero
 
 		if d1 lt b and d2 lt b then
 			myset := {TensorProduct(v,w) : v in V1,w in V2 | v[d1+1] eq K!0 and v ne V1!0 and w[d2+1] eq K!0 and w ne V2!0};
@@ -375,6 +378,9 @@ function computetabs(d,b,B,SB,K)
 end function;
 
 function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
+//Similar to EnumerateBasis
+//Given N1,N2 and two lists lM1,lM2 true if N1,N2 is isomorphic to some
+//lM1[i],lM2[i]
 	IR := Integers();
 	V1 := VectorSpace(K,d1);
 	V2 := VectorSpace(K,d2);
@@ -555,6 +561,8 @@ function matisomorphtoResolution(lM1,lM2,N1,N2,K,d1,d2,d,GG,tabs)
 		listofmat2 cat:=[tmpN2];
 		currentset := nextsetSupp(currentset,#HHcut2,d-Dimension(W1),V,HHcut2,W1);
 	end while;
+	//listofmat1 and listofmat2 are sequences of matrices M1,M2 representing the same space N1,N2
+	//but not isomorphic (two basis B1 and B2 can be not isomorphic with spn(B1) = spn(B2))
 	return false,listofmat1,listofmat2;
 end function;
 
@@ -670,6 +678,10 @@ end function;
 
 
 procedure removeRedundantSpaces(orbr,signature,d,bound,K,filename)
+//Given a sequence of vector spaces, returns a transversal for the action of GL_d x GL_d
+//signature is a sequence of arrays associated to the sequence of vector spaces such that
+//these arrays quantify invariants of a vector space under the action of GL_d x GL_d: we
+//use signature to pack vector spaces having the same invariants
 //bound = 2 for basic use
 	IR := Integers();
 	Isomorphism := AssociativeArray();
