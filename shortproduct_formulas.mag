@@ -2,31 +2,36 @@ load "functions_for_newmethod.mag";
 
 /////How to use the code
 ///0/ orb := .... ; Contains Omega_6 with codeomegai.mag
-///1/ T,Auts,GG := ShortProduct(GF(2),4);
-///2/ FP := SolveShortProdModCaseSelect(T,Auts,GG,8,orb);
-///3/ res := Step2(FP,T,Auts,GG,8);
+///1/ T,Auts,GG,Y := ShortProduct(GF(2),4);
+///2/ res := SolveShortProdModCaseSelect(T,Auts,GG,8,orb);
 
 function ShortProduct(K, n)
-  Va := VectorSpace(K, n);
-  Vb := VectorSpace(K, n);
-  V := TensorProduct(Va,Vb);
-  GG := { Normalize(TensorProduct(a, b))
-        : a in Va, b in Vb | a ne 0 and b ne 0 };
+	Va := VectorSpace(K, n);
+	Vb := VectorSpace(K, n);
+	V := TensorProduct(Va,Vb);
+	GG := { Normalize(TensorProduct(a, b))
+	      : a in Va, b in Vb | a ne 0 and b ne 0 };
 
-  TT := [ &+[ TensorProduct(CharacteristicVector(Va, {i+1}),
-                            CharacteristicVector(Vb, {j+1}))
-            : i in [0..n-1] | j ge 0 and j lt n where j := k-i ]
-        : k in [0..n-1] ];
-  T  := sub<TensorProduct(Va, Vb) | TT>;
-  A := TensorProduct(GL(n,K),GL(n,K));
-  B := Basis(T);
-  StabOfT := Stabilizer(A,T);
-  Y:=A!TensorProduct(GL(n,K)!1,GL(n,K)!VecToMatrix(B[n],n,K));
-  TY := T^Y;
-  //We change the basis of the classical short product
-  //The identity matrix I is in TY
-  SS := MatrixGroup<n*n,GF(2)|{Y^(-1)*g*Y : g in Generators(StabOfT)}>;
-  return TY, SS, GG;
+	TT := [ &+[ TensorProduct(CharacteristicVector(Va, {i+1}),
+				  CharacteristicVector(Vb, {j+1}))
+		  : i in [0..n-1] | j ge 0 and j lt n where j := k-i ]
+	      : k in [0..n-1] ];
+	T  := sub<TensorProduct(Va, Vb) | TT>;
+	A := TensorProduct(GL(n,K),GL(n,K));
+	B := Basis(T);
+	//StabOfT := Stabilizer(A,T);
+	StabOfT := A;
+	subT := sub<T|T!0>;
+	for b in B do
+	      subT := subT + sub<T|b>;
+		StabOfT := Stabilizer(StabOfT,subT);
+	end for;
+	Y:=A!TensorProduct(GL(n,K)!1,GL(n,K)!VecToMatrix(B[n],n,K));
+	TY := T^Y;
+	//We change the basis of the classical short product
+	//The identity matrix I is in TY
+	SS := MatrixGroup<n*n,GF(2)|{Y^(-1)*g*Y : g in Generators(StabOfT)}>;
+	return TY, SS, GG,Y;
 end function;
 
 
@@ -65,7 +70,7 @@ function getpsi(stabelt,elt,Auts,n)
 	return true,inv;
 end function;
 
-function ExpandWithOrbitsShortProductSelectStep1(T,S,n,r,Orbs,Stabs,stabelt1,stabelt2)
+function Step1(T,S,n,r,Orbs,Stabs,stabelt1,stabelt2)
 //First step in the new method
 	Auts := TensorProduct(GL(n,GF(2)),GL(n,GF(2)));
 	Va := VectorSpace(GF(2),n);
@@ -191,6 +196,65 @@ function SolveShortProdModCaseSelect(T,Auts,GG,r,orb)
 	Orbs,Stabs := ListOfOrbsWithStabs(orb,r+2,n,n,n,GF(2),tabs,condshort);
 	//We obtain the list of vector spaces containing an element of rank n
 
-	return ExpandWithOrbitsShortProductSelectStep1(T,Auts,n,r,Orbs,Stabs,elt1,elt2);
+	FP := Step1(T,Auts,n,r,Orbs,Stabs,elt1,elt2);
+	res := Step2(FP,T,Auts,GG,8);
+	return res;
 end function;
 
+function GetFormulas(W,K,GG)
+	d := Dimension(W);
+	currentset := [i : i in [1..d]];
+	H := [ g : g in GG | g in W ];
+	V := VectorSpace(K,#ElementToSequence(Random(H)));
+	if Dimension(sub<V|{H[i] : i in currentset}>) ne d then
+		currentset := nextset(currentset,#H,d,V,H);
+	end if;
+	res := {};
+	while currentset ne [0 : i in [1..d]] do
+		res join:= {{H[i] : i in currentset}};
+		currentset := nextset(currentset,#H,d,V,H);
+	end while;
+	return res;
+end function;
+
+procedure PrintFormula(T,Y,W,K,GG)
+	d := Dimension(W);
+	n := Dimension(T);
+	Va := VectorSpace(K,n);
+	currentset := [i : i in [1..d]];
+	H := [ g : g in GG | g in W ];
+	V := VectorSpace(K,#ElementToSequence(Random(H)));
+	if Dimension(sub<V|{H[i] : i in currentset}>) ne d then
+		currentset := nextset(currentset,#H,d,V,H);
+	end if;
+	Qn:= FunctionField(K,2*n);
+	vars:=[Sprintf("x%o",i):i in [0..n-1]] cat [Sprintf("y%o",i):i in [0..n-1]];
+	AssignNames(~Qn,vars);
+
+	Sp := VectorSpaceWithBasis([H[currentset[i]]^Y : i in [1..d]]);
+	Sp;
+	B := Basis(T);
+	for b in B do
+		decomp := Coordinates(Sp,b^Y);
+		Xs:= Matrix(Qn,1,n,[Qn.i : i in [1..n]]);
+		Ys:= Matrix(Qn,n,1,[Qn.i : i in [n+1..2*n]]);
+		Elt := Matrix(Qn,n,n,ChangeUniverse(ElementToSequence(b^Y),Qn));
+		s:= Sprint((Xs*Elt*Ys)[1]);
+		first := true;
+		print decomp;
+		for i in [1..d] do
+			if decomp[i] eq 1 then
+				if first then
+					s cat:= "=";
+					first := false;
+				else
+					s cat:= "+";
+				end if;
+				U,V := TensorToVectors(Basis(Sp)[i],Va,Va,K);
+				print U,V,i;
+				s cat:=  Sprint((Xs*Matrix(Qn,n,1,ChangeUniverse(ElementToSequence(U),Qn)))[1]) cat "*" cat Sprint((Matrix(Qn,1,n,ChangeUniverse(ElementToSequence(V),Qn))*Ys)[1]) ;
+			end if;
+		end for;
+		print s;
+	end for;
+end procedure;
