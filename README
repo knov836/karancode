@@ -3,10 +3,12 @@ The code provided here can compute
 i/ a sequence Omega_d of vector spaces corresponding to a sequence of representatives
 for the quotient of the set of matrices spaces of dimension d by the action of
 GL_d x GL_d;
-ii/ the optimal formulas for the product of polynomials modulo X^l over GF(2)
+ii/ the optimal formulas for various products over finite fields with old
+methods;
+iii/ the optimal formulas for the product of polynomials modulo X^l over GF(2)
 with the new method;
-iii/ the optimal formulas for various products over finite fields with old
-methods.
+i/ the optimal formulas for the product of matrices 3x2 by 2x3 over GF(2) with
+the new method.
 
 It is based on the article in https://arxiv.org/abs/1705.07728.
 
@@ -75,15 +77,7 @@ of dimension d by taking as an input the array for matrices spaces of
 dimension d-1. If d=1, we have
 orb := [[[1],[1]]]
 
-ii/ The file shortproduct_formulas.mag contains the functions that can be used to
-compute the optimal formulas for the short product.
-The details are provided in the comments of the file.
-In the example that is give, we suppose that we have computed an array Orb
-given by i/.
-The result res is a set of matrix spaces containing T, the matrix space
-obtained by applying the function ShortProduct().
-
-iii/ The file old_methods.mag contains several functions to generate tuples
+ii/ The file old_methods.mag contains several functions to generate tuples
 (T,Auts,GG) corresponding to various bilinear maps.
 
 T is the matrix space obtained from the bilinear map given by the short
@@ -95,3 +89,19 @@ compute optimal formulae for various bilinear maps.
 KaraN should be used as follows: KaraN(T,GG,r).
 KaraNWithOrbits should be used as follows: KaraNWithOrbits(T,Auts,GG,r).
 In both cases, r is an integer corresponding to the expected rank.
+
+iii/ The file shortproduct_formulas.mag contains the functions that can be used to
+compute the optimal formulas for the short product.
+The details are provided in the comments of the file.
+In the given example, we suppose that we have computed an array Orb
+given by i/.
+The result res is a set of matrix spaces containing T, the matrix space
+obtained by applying the function ShortProduct().
+
+iv/ The file matrixproduct_formulas.mag contains the functions that can be used to
+compute the optimal formulas for the matrix product 3x2 by 2x3.
+The details are provided in the comments of the file.
+In the given example in example_matrixproduct.mag, we suppose that we have computed an array Orb
+given by i/.
+The result res is a set of matrix spaces containing T, the matrix space
+obtained by applying the function ShortProduct().
