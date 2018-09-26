@@ -1,10 +1,13 @@
 /////////////////////////////////////////////////////////
 //Produces Omega_i inductively
-//Step 1 : assuming that orb contains Omega_{i-1}, computeMatOrbsFile(orb,i,i,defaultcondition,GF(2),"filesignaturei","fileorbiti")
+//With files:
+//Step 1: assuming that orb contains Omega_{i-1}, computeMatOrbsFile(orb,i,i,defaultcondition,GF(2),"filesignaturei","fileorbiti")
 //produces two files filesignaturei and fileorbiti containing two arrays orb and sig
-//Step 2 : load "filesignaturei" and load "fileorbiti"
-//Step 3 : removeRedundantSpaces(orb,sig,i,2,GF(2),"finalfileorbi") produces a file finalfileorbi
+//Step 2: load "filesignaturei" and load "fileorbiti"
+//Step 3: removeRedundantSpaces(orb,sig,i,2,GF(2),"finalfileorbi") produces a file finalfileorbi
 //containing the array representing Omega_i
+//Without files:
+//Step 1: assuming that orb contains Omega_{i-1}, computeMatOrbs(orb,i,GF(2));
 ////////////////////////////////////////////////////////
 V1 := VectorSpace(GF(2),1);
 //orb := [[[1],[1]]];
@@ -116,7 +119,7 @@ procedure addtoorbMatBounded(orbs,~signature,M1,M2,Auts,K,d1,d2,d,b,condition,~o
 		V2b := VectorSpace(K,d2);
 		GGb := {TensorProduct(v,w) : v in V1b, w in V2b | v ne V1b!0 and w ne V2b!0};
 		SS := StabSpace(M1,M2,K,d1,d2,d-1,GGb,tabs);
-		g3 := StabiExtend(SS,d1,d2,Dimension(V1),Dimension(V2),Auts,K);
+		g3 := StabiExtend(SS,d1,d2,Dimension(V1),Dimension(V2),K);
 		MG := MatrixGroup<Minimum(d1+1,b)*Minimum(b,d2+1),K|g1 join g2 join g3>;
 		Stab := MG;
 		assert W^Stab eq {W};
@@ -269,6 +272,8 @@ procedure computeMatOrbsFile(orbit,d,bound,condition,K,sigfile,orbfile)
 //by default, bound should be set to d
 //condition is a condition selecting a subset of orbit (for example the vector spaces containing an element of rank 2)
 //By default, condition=defaultcondition
+	print "";
+	print "Computation of orbits and signature";
 	orbr := [];
 	Va := VectorSpace(K,d);
 	IR := Integers();
@@ -277,6 +282,7 @@ procedure computeMatOrbsFile(orbit,d,bound,condition,K,sigfile,orbfile)
 	PrintFile(sigfile,"sig := [];");
 	PrintFile(orbfile,"orb := [];");
 	for i in [1..#orbit] do
+		print "Progression: ", Round(i/#orbit*100),"%";
 		o1 := (#(orbit[i][1]))/(d-1);
 		o2 := (#(orbit[i][2]))/(d-1);
 		M1 := Matrix(K,d-1,IR!o1,orbit[i][1]);
@@ -683,6 +689,8 @@ procedure removeRedundantSpaces(orbr,signature,d,bound,K,filename)
 //these arrays quantify invariants of a vector space under the action of GL_d x GL_d: we
 //use signature to pack vector spaces having the same invariants
 //bound = 2 for basic use
+	print "";
+	print "Removing redundant spaces";
 	IR := Integers();
 	Isomorphism := AssociativeArray();
 
@@ -709,6 +717,7 @@ procedure removeRedundantSpaces(orbr,signature,d,bound,K,filename)
 	PrintFile(filename,"orb := [];");
 	NN := #Keys(Isomorphism);
 	for k in Keys(Isomorphism) do
+		print "Progression: ", Round(ind/NN*100),"%";
 		ind +:=1;
 		S := {Isomorphism[k][i] : i in computequotientofmatResolution(Isomorphism[k],K,d,k,tabs)};
 		for l in S do
@@ -727,3 +736,64 @@ procedure removeRedundantSpaces(orbr,signature,d,bound,K,filename)
 		PrintFile(filename,";");
 	end if;
 end procedure;
+
+function computeMatOrbs(orbit,d,K)
+//Input: an array orbit representing matrix spaces of dimension d-1 over K
+//Output: a transversal of the quotient of the matrix spaces of dimension d by the action of GL_d x GL_d
+	print "";
+	print "Computation of Omega_" cat Sprint(d);
+	condition := defaultcondition;
+	bound := d;
+	orbr := [];
+	Va := VectorSpace(K,d);
+	IR := Integers();
+	signature :=[];
+	tabs := getCanonicalMat(K,d-1,2,d-1);
+	sig := [];
+	orb := [];
+	for i in [1..#orbit] do
+		print "Progression: ", Round(i/#orbit*100),"%";
+		o1 := (#(orbit[i][1]))/(d-1);
+		o2 := (#(orbit[i][2]))/(d-1);
+		M1 := Matrix(K,d-1,IR!o1,orbit[i][1]);
+		M2 := Matrix(K,d-1,IR!o2,orbit[i][2]);
+		d1 := Rank(M1);
+		d2 := Rank(M2);
+		if d1 gt bound or d2 gt bound then
+			continue;
+		end if;
+		Auts := TensorProduct(GL(d1+1,K),GL(d2+1,K));
+		addtoorbMatBounded(orbit[1..i-1],~signature,M1,M2,Auts,K,d1,d2,d,bound,condition,~orbr,tabs);
+	end for;
+	Isomorphism := AssociativeArray();
+
+	tabs := AssociativeArray();
+	dim := d;
+	Va := VectorSpace(K,dim);
+	SM := SymmetricGroup(dim);
+	Gd := GL(dim,K);
+	Ide := ScalarMatrix(K,dim,1);
+	tabs := computetabs(d,2,d-1,d-1,K);
+
+	for i in [1..#signature] do
+		v := IsDefined(Isomorphism,signature[i]);
+		if v then
+			Include(~Isomorphism[signature[i]],orbr[i]);
+		else
+			Isomorphism[signature[i]] := [orbr[i]];
+		end if;
+	end for;
+	res := [];
+	ind := 0;
+	
+
+	NN := #Keys(Isomorphism);
+	for k in Keys(Isomorphism) do
+		ind +:=1;
+		S := {Isomorphism[k][i] : i in computequotientofmatResolution(Isomorphism[k],K,d,k,tabs)};
+		for l in S do
+			Include(~res,l);
+		end for;
+	end for;
+	return res;
+end function;

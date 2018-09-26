@@ -2,8 +2,10 @@ load "functions_for_newmethod.mag";
 
 /////How to use the code
 ///0/ orb := .... ; Contains Omega_6 with codeomegai.mag
-///1/ T,Auts,GG,Y := ShortProduct(GF(2),4);
+///1/ T,Auts,GG,Y := ShortProduct(GF(2),4); //T is in the representation given by Section 4.1 of https://arxiv.org/abs/1705.07728
+///// and Y is an automorphism sending T on the usual representation
 ///2/ res := SolveShortProdModCaseSelect(T,Auts,GG,8,orb);
+///3/ PrintFormulaPerSp(T,6,6,Y,res,K,GG);
 
 function ShortProduct(K, n)
 	Va := VectorSpace(K, n);
@@ -89,6 +91,7 @@ function Step1(T,S,n,r,Orbs,Stabs,stabelt1,stabelt2)
 	FINPASS := AssociativeArray();
 	FINPASS2 := AssociativeArray();
 	for k in [1..#Orbs] do
+		print "Progression: ", Round(k/#Orbs*100),"%";
 		o := Orbs[k];
 		Stab := Stabs[k];
 		tmpsols := {};
@@ -157,9 +160,12 @@ function Step2(FINPASS,T,Auts,GG,r)
 		somme +:=#l;
 	end for;
 	t2 := Cputime();
+	ind := 0;
 	for O in Keys(FINPASS) do
 		l := FINPASS[O];
 		for mat in l do
+			print "Progression: ", Round(ind/somme*100),"%";
+			ind +:=1;
 			W := T + O*(mat);
 			tmpsub := sub<W|{g: g in GG | g in W}>;
 			if Include(dims,Dimension(tmpsub)) ne dims then
@@ -196,7 +202,9 @@ function SolveShortProdModCaseSelect(T,Auts,GG,r,orb)
 	Orbs,Stabs := ListOfOrbsWithStabs(orb,r+2,n,n,n,GF(2),tabs,condshort);
 	//We obtain the list of vector spaces containing an element of rank n
 
+	print "Step 1 / 2";
 	FP := Step1(T,Auts,n,r,Orbs,Stabs,elt1,elt2);
+	print "Step 2 / 2";
 	res := Step2(FP,T,Auts,GG,8);
 	return res;
 end function;
@@ -217,44 +225,3 @@ function GetFormulas(W,K,GG)
 	return res;
 end function;
 
-procedure PrintFormula(T,Y,W,K,GG)
-	d := Dimension(W);
-	n := Dimension(T);
-	Va := VectorSpace(K,n);
-	currentset := [i : i in [1..d]];
-	H := [ g : g in GG | g in W ];
-	V := VectorSpace(K,#ElementToSequence(Random(H)));
-	if Dimension(sub<V|{H[i] : i in currentset}>) ne d then
-		currentset := nextset(currentset,#H,d,V,H);
-	end if;
-	Qn:= FunctionField(K,2*n);
-	vars:=[Sprintf("x%o",i):i in [0..n-1]] cat [Sprintf("y%o",i):i in [0..n-1]];
-	AssignNames(~Qn,vars);
-
-	Sp := VectorSpaceWithBasis([H[currentset[i]]^Y : i in [1..d]]);
-	Sp;
-	B := Basis(T);
-	for b in B do
-		decomp := Coordinates(Sp,b^Y);
-		Xs:= Matrix(Qn,1,n,[Qn.i : i in [1..n]]);
-		Ys:= Matrix(Qn,n,1,[Qn.i : i in [n+1..2*n]]);
-		Elt := Matrix(Qn,n,n,ChangeUniverse(ElementToSequence(b^Y),Qn));
-		s:= Sprint((Xs*Elt*Ys)[1]);
-		first := true;
-		print decomp;
-		for i in [1..d] do
-			if decomp[i] eq 1 then
-				if first then
-					s cat:= "=";
-					first := false;
-				else
-					s cat:= "+";
-				end if;
-				U,V := TensorToVectors(Basis(Sp)[i],Va,Va,K);
-				print U,V,i;
-				s cat:=  Sprint((Xs*Matrix(Qn,n,1,ChangeUniverse(ElementToSequence(U),Qn)))[1]) cat "*" cat Sprint((Matrix(Qn,1,n,ChangeUniverse(ElementToSequence(V),Qn))*Ys)[1]) ;
-			end if;
-		end for;
-		print s;
-	end for;
-end procedure;

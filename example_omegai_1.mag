@@ -1,8 +1,16 @@
+load "codeomegai.mag";
+
 Omega1:=[[[1],[1]]];
+Omega2 := computeMatOrbs(Omega1,2,GF(2));
+Omega3 := computeMatOrbs(Omega2,3,GF(2));
+Omega4 := computeMatOrbs(Omega3,4,GF(2));
+Omega5 := computeMatOrbs(Omega4,5,GF(2));
+Omega6 := computeMatOrbs(Omega5,6,GF(2));
+print [#Omega1,#Omega2,#Omega3,#Omega4,#Omega5,#Omega6];
+
 t := Cputime();
 System("rm -f /tmp/toto");
 System("rm -f /tmp/tata");
-load "codeomegai.mag";
 computeMatOrbsFile(Omega1,2,2,defaultcondition,GF(2),"/tmp/toto", "/tmp/tata");
 load "/tmp/toto";
 load "/tmp/tata";
@@ -49,3 +57,4 @@ load "/tmp/omega6";
 //load "/tmp/toto";
 //load "/tmp/tata";
 //removeRedundantSpaces(orb,sig,7,2,GF(2),"/tmp/omega7");
+

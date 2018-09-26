@@ -6,6 +6,7 @@ clear;
 
 load "shortproduct_formulas.mag";
 load "sofile6";
-T,Auts,GG := ShortProduct(GF(2),4);
-FP := SolveShortProdModCaseSelect(T,Auts,GG,8,orb);
-res := Step2(FP,T,Auts,GG,8);
+T,Auts,GG,Y := ShortProduct(GF(2),4);
+res := SolveShortProdModCaseSelect(T,Auts,GG,8,orb);
+
+//PrintFormulaPerSp(T,4,4,Y,res,GF(2),GG);

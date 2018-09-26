@@ -1,0 +1,24 @@
+load "matrixproduct_formulas.mag";
+r := 14;
+T,Auts,GG := MatMul(GF(2),3,2,3);
+load "sofile6";
+print "sofile6 loaded";
+tabs := ListOfCanonicalForms(GF(2),r-9+1,2,r-9+1); //r-9+1 should be equal to 6 and, in general, loading "sofileX" implies r-9+1 = X
+print "tabs computed";
+res1 := Solve323Case1(T,Auts,GG,r,orb,tabs);
+print "res1 computed";
+load "sofile7";
+print "sofile7 loaded";
+tabs := ListOfCanonicalForms(GF(2),r-9+2,2,r-9+2);
+print "tabs computed";
+res2 := Solve323Case2(T,Auts,GG,r,orb,tabs);
+print "res2 computed";
+load "sofile8";
+print "sofile8 loaded";
+tabs := ListOfCanonicalForms(GF(2),r-9+3,2,r-9+3);
+print "tabs computed";
+res3 := Solve323Case3(T,Auts,GG,r,orb,tabs);
+print "res3 computed";
+res := res2 join res3;
+TT,SS,Y := TransformTT(T,Auts);
+PrintFormulaPerSp(T,6,6,Y,res,GF(2),GG);
