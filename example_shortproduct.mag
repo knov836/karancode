@@ -1,9 +1,13 @@
+//sofileX represents Omega_X (see example_omega_1.mag)
+
+//We compute formulas for the short product modul X^4 with the old methods
 load "old_methods.mag";
 T,Auts,GG := ShortProduct(GF(2),4);
 SS,n := KaraN(T,GG,6);
 SS,n := KaraNWithOrbits(T,Auts,GG,6);
 clear;
 
+//We compute formulas for the short product modul X^4 with the new method
 load "shortproduct_formulas.mag";
 load "sofile6";
 T,Auts,GG,Y := ShortProduct(GF(2),4);
