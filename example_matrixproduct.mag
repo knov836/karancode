@@ -1,5 +1,6 @@
 load "matrixproduct_formulas.mag";
-r := 14;
+//sofileX represents Omega_X (see example_omega_1.mag)
+r := 14; //We test a rank strictly smaller than the rank of the matrix product 3x2 by 2x3
 T,Auts,GG := MatMul(GF(2),3,2,3);
 load "sofile6";
 print "sofile6 loaded";
@@ -20,5 +21,6 @@ print "tabs computed";
 res3 := Solve323Case3(T,Auts,GG,r,orb,tabs);
 print "res3 computed";
 res := res2 join res3;
+//The result does not contain anything in this example, because r=14<Rank(MatProd323)
 TT,SS,Y := TransformTT(T,Auts);
 PrintFormulaPerSp(T,6,6,Y,res,GF(2),GG);

@@ -751,6 +751,7 @@ function computeMatOrbs(orbit,d,K)
 	tabs := getCanonicalMat(K,d-1,2,d-1);
 	sig := [];
 	orb := [];
+	print "Generating of matrix spaces of dimension",d;
 	for i in [1..#orbit] do
 		print "Progression: ", Round(i/#orbit*100),"%";
 		o1 := (#(orbit[i][1]))/(d-1);
@@ -786,9 +787,11 @@ function computeMatOrbs(orbit,d,K)
 	res := [];
 	ind := 0;
 	
+	print "Removing redundant spaces";
 
 	NN := #Keys(Isomorphism);
 	for k in Keys(Isomorphism) do
+		print "Progression: ", Round(ind/NN*100),"%";
 		ind +:=1;
 		S := {Isomorphism[k][i] : i in computequotientofmatResolution(Isomorphism[k],K,d,k,tabs)};
 		for l in S do

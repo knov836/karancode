@@ -1,5 +1,6 @@
 load "codeomegai.mag";
 
+//We compute Omega_i for i in [1..6] without using intermediate files
 Omega1:=[[[1],[1]]];
 Omega2 := computeMatOrbs(Omega1,2,GF(2));
 Omega3 := computeMatOrbs(Omega2,3,GF(2));
@@ -8,6 +9,7 @@ Omega5 := computeMatOrbs(Omega4,5,GF(2));
 Omega6 := computeMatOrbs(Omega5,6,GF(2));
 print [#Omega1,#Omega2,#Omega3,#Omega4,#Omega5,#Omega6];
 
+//We compute Omega_i for i in [1..6] using intermediate files
 t := Cputime();
 System("rm -f /tmp/toto");
 System("rm -f /tmp/tata");
