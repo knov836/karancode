@@ -161,9 +161,11 @@ function Step2(FINPASS,T,Auts,GG,r)
 	end for;
 	t2 := Cputime();
 	ind := 0;
+	ntests := 0;
 	for O in Keys(FINPASS) do
 		l := FINPASS[O];
 		for mat in l do
+			ntests +:=1;
 			print "Progression: ", Round(ind/somme*100),"%";
 			ind +:=1;
 			W := T + O*(mat);
@@ -177,7 +179,7 @@ function Step2(FINPASS,T,Auts,GG,r)
 		end for;
 	end for;
 	res := &join(res^Auts);
-	return res;
+	return res,ntests;
 end function;
 
 function SolveShortProdModCaseSelect(T,Auts,GG,r,orb)
@@ -205,8 +207,8 @@ function SolveShortProdModCaseSelect(T,Auts,GG,r,orb)
 	print "Step 1 / 2";
 	FP := Step1(T,Auts,n,r,Orbs,Stabs,elt1,elt2);
 	print "Step 2 / 2";
-	res := Step2(FP,T,Auts,GG,8);
-	return res;
+	res,n := Step2(FP,T,Auts,GG,r);
+	return res,n;
 end function;
 
 function GetFormulas(W,K,GG)

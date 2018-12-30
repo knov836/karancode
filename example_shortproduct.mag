@@ -11,6 +11,9 @@ clear;
 load "shortproduct_formulas.mag";
 load "sofile6";
 T,Auts,GG,Y := ShortProduct(GF(2),4);
+t := Cputime();
 res := SolveShortProdModCaseSelect(T,Auts,GG,8,orb);
+print Cputime(t);
 
 //PrintFormulaPerSp(T,4,4,Y,res,GF(2),GG);
+
